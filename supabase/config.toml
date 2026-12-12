@@ -1,0 +1,6 @@
+project_id = "weaa"
+
+[auth]
+site_url = "https://www.weaa-sa.com"
+additional_redirect_urls = ["https://weaa-sa.com/**", "https://www.weaa-sa.com/**"]
+enable_signup = false

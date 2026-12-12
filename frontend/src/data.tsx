@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from './backend';
+import { uploadRequestAttachment } from './attachments';
+export { supabase } from './backend';
 import { courierForms, seed } from './seed';
 import type { CmsContent, JoinRequest, ServiceRequest } from './types';
-
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
 
 export function normalizeCms(raw: unknown): CmsContent {
   if (!raw || typeof raw !== 'object') return structuredClone(seed);
@@ -175,10 +174,11 @@ export async function createJoinRequest(request: Omit<JoinRequest, 'id'>, file?:
   if (!supabase) throw new Error('إرسال الطلبات يحتاج اتصال Supabase.');
   let attachment_path: string | undefined;
   if (file) {
-    const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
-    attachment_path = `${Date.now()}_${safeName}`;
-    const { error } = await supabase.storage.from('join-attachments').upload(attachment_path, file, { upsert: false });
-    if (error) throw error;
+    attachment_path = uploads.get(file);
+    if (!attachment_path) {
+      attachment_path = await uploadRequestAttachment(file, 'join-forms', 'attachment');
+      uploads.set(file, attachment_path);
+    }
   }
   const { error } = await supabase.from('join_requests').insert({ ...request, attachment_path });
   if (error) throw error;
@@ -194,10 +194,8 @@ async function saveRequestDocuments(request: Omit<JoinRequest, 'id'>, documents:
   for (const document of documents) {
     let path = uploads.get(document.file);
     if (!path) {
-      const extension = document.file.name.split('.').pop()?.toLowerCase() || 'pdf';
-      path = `${folder}/${crypto.randomUUID()}/${document.key.replace(/[^A-Za-z0-9_-]/g, '_')}.${extension}`;
-      const { error } = await supabase.storage.from('join-attachments').upload(path, document.file, { upsert: false });
-      if (error) throw new Error(`تعذر رفع ${document.label}. أعد المحاولة.`);
+      try { path = await uploadRequestAttachment(document.file, folder, document.key); }
+      catch { throw new Error(`تعذر رفع ${document.label}. أعد المحاولة.`); }
       uploads.set(document.file, path);
     }
     fields[`${prefix}${document.label}`] = path;

@@ -4,13 +4,22 @@ Flutter Web landing site and CMS admin for WEAA.
 
 ## Supabase setup
 
+For the Supabase + private Cloudflare R2 deployment, follow
+[the migration and deployment guide](docs/supabase-r2-migration.md).
+It keeps administrator identities and records in Supabase and routes new
+attachments through the Node server into R2. The migration also restricts
+administrative access to explicit `admin_members` instead of every signed-in user.
+
 1. Create a Supabase project.
 2. Run the SQL migration in:
    `supabase/migrations/202606250001_weaa_cms.sql`
 3. Run the payments SQL migration in:
    `supabase/migrations/202607250001_weaa_payments.sql`
-4. In Supabase Dashboard, create an admin user from Authentication > Users.
-5. Copy `.env.example` to `.env` for local development:
+4. Apply the remaining migrations in chronological order, including
+   `20261212092423_r2_admin_access.sql`, then add the administrator's Auth user
+   to `public.admin_members`. Disable public email signups in Auth settings.
+5. In Supabase Dashboard, create an admin user from Authentication > Users.
+6. Copy `.env.example` to `.env` for local development:
 
 ```bash
 SUPABASE_URL=https://your-project.supabase.co
