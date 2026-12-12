@@ -16,9 +16,9 @@ administrative access to explicit `admin_members` instead of every signed-in use
 3. Run the payments SQL migration in:
    `supabase/migrations/202607250001_weaa_payments.sql`
 4. Apply the remaining migrations in chronological order, including
-   `20261212092423_r2_admin_access.sql`, then add the administrator's Auth user
-   to `public.admin_members`. Disable public email signups in Auth settings.
-5. In Supabase Dashboard, create an admin user from Authentication > Users.
+   `20261212092423_r2_admin_access.sql`. Disable public email signups in Auth settings.
+5. In Supabase Dashboard, create an admin user from Authentication > Users, then
+   add that user's ID to `public.admin_members` as described in the deployment guide.
 6. Copy `.env.example` to `.env` for local development:
 
 ```bash

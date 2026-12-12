@@ -16,8 +16,11 @@ A free project slot must be available before provisioning a production project.
 Free-project limits are account-wide for organizations where the account is an
 owner or administrator, not reset by creating another organization.
 
-1. Create the production project in this organization on the Free plan.
-2. Apply every SQL file in `supabase/migrations/` in filename order.
+1. Use the existing `Weaa Production` project in this organization on the Free plan.
+   The five repository migrations and administrator membership have already been
+   provisioned and checked. Do not create another project or rerun applied SQL.
+2. For subsequent schema changes, apply only migrations absent from its migration
+   history, in filename order (for example with `supabase db push --remote=mtbwiyomxacciukkhyjv`).
 3. In Auth, set the site URL to `https://www.weaa-sa.com`, allow any required
    redirect URLs, and disable public signups. Create the intended administrator.
 4. Add that Auth user to the administrative allowlist using a privileged SQL session:
