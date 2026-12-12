@@ -2,6 +2,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { handleAssistant } = require('./assistant-server.cjs');
+const { createAttachmentHandler } = require('./attachments-server.cjs');
+const handleAttachments = createAttachmentHandler();
 
 const port = Number(process.env.PORT || 3000);
 const reactDir = process.env.WEAA_PREVIEW === '1' ? path.join(__dirname, 'frontend', 'dist') : path.join(__dirname, 'site');
@@ -134,6 +136,11 @@ function serveFile(response, filePath) {
 }
 
 const server = http.createServer((request, response) => {
+  const attachmentRoute = (request.url || '').split('?')[0];
+  if (attachmentRoute.startsWith('/api/attachments/')) {
+    void handleAttachments(request, response, attachmentRoute);
+    return;
+  }
   if (['/api/assistant', '/api/assistant/speech', '/api/assistant/transcribe', '/api/assistant/extract'].includes((request.url || '').split('?')[0])) {
     void handleAssistant(request, response, request.url.split('?')[0]);
     return;

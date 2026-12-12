@@ -37,6 +37,9 @@ migrate_working_dir/
 /build/
 /coverage/
 /frontend/node_modules/
+/node_modules/
+/supabase/.temp/
+/supabase/.branches/
 /frontend/dist/
 /frontend/*.tsbuildinfo
 
