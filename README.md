@@ -9,7 +9,7 @@ Flutter Web landing site and CMS admin for WEAA.
    `supabase/migrations/202606250001_weaa_cms.sql`
 3. Run the payments SQL migration in:
    `supabase/migrations/202607250001_weaa_payments.sql`
-4. In Supabase Dashboard, create an admin user from Authentication > Users.
+4. Apply the remaining SQL migrations in order. Create the admin user in Authentication > Users, then add its user ID to `public.admin_members`. The private `join-attachments` bucket accepts JPEG, PNG and PDF files up to 5 MiB.
 5. Copy `.env.example` to `.env` for local development:
 
 ```bash
