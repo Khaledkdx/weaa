@@ -12,7 +12,7 @@ describe('service inquiry', () => {
     ]);
     expect(serviceGroups[3].sections.map(section => section.title)).toEqual(['نقل خفيف']);
     expect(serviceGroups[3].sections[0].options.map(option => option.title)).toEqual([
-      'سيارات إيجار شهري', 'إيجار ينتهي بالتمليك', 'دبابات إيجار شهري', 'دبابات كهربائية إيجار شهري',
+      'سيارات إيجار شهري', 'سيارات تنتهي بالتمليك', 'دبابات إيجار شهري', 'دبابات كهربائية إيجار شهري',
     ]);
     expect(serviceGroups[1].sections).toHaveLength(3);
     expect(serviceGroups[5].sections[0].options.map(option => option.title)).toEqual([
