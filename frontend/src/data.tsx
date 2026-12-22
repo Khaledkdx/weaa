@@ -1,3 +1,4 @@
+import { recruitmentForm, recruitmentPath } from './recruitment';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { courierForms, seed } from './seed';
@@ -46,9 +47,16 @@ export function normalizeCms(raw: unknown): CmsContent {
       ? { ...item, serviceCategory: 'unlisted' } : item);
   }
   merged.joinForms = Array.isArray(value.joinForms) ? [...value.joinForms] : [...seed.joinForms];
-  if (!value.accountantFormMigrated && !merged.joinForms.some(form => form.slug === 'join-accountant')) {
-    merged.joinForms.unshift(seed.joinForms[0]);
-  }
+  // Replace the legacy accountant listing at read time, including already-saved CMS content.
+  // Keep historical requests intact; only public entry points change.
+  const hasRecruitment = merged.joinForms.some(form => form.slug === 'jobs');
+  merged.joinForms = merged.joinForms.flatMap(form => form.slug !== 'join-accountant' ? [form] : hasRecruitment ? [] : [{ ...recruitmentForm, imageUrl: form.imageUrl }]);
+  if (!value.accountantFormMigrated && !merged.joinForms.some(form => form.slug === 'jobs')) merged.joinForms.unshift(recruitmentForm);
+  merged.homepageSections = merged.homepageSections.map(section => ({ ...section, cards: section.cards.map(card => {
+    const legacy = ['form:join-accountant', '/join-us/join-accountant'].includes(card.target);
+    if (legacy || (section.id === 'join' && card.id === 'jobs')) return { ...card, title: 'التقديم على وظيفة', destinationType: 'path', target: recruitmentPath };
+    return card;
+  }) }));
   if (!value.courierFormsMigrated) {
     for (const form of courierForms) if (!merged.joinForms.some(item => item.slug === form.slug)) merged.joinForms.push(form);
   }

@@ -38,6 +38,20 @@ describe('join us service inquiry', () => {
 });
 
 describe('public form locations', () => {
+  it('replaces the accountant listing with the HR application and redirects its old URL', () => {
+    const join = renderRoute('/join-us');
+    expect(screen.getByRole('link', { name: /التقديم على وظيفة/ }).getAttribute('href')).toBe('/join-us/jobs');
+    expect(join.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
+    cleanup();
+    const home = renderRoute('/');
+    expect(screen.getByRole('link', { name: /التقديم على وظيفة/ }).getAttribute('href')).toBe('/join-us/jobs');
+    expect(home.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
+    cleanup();
+    const legacy = renderRoute('/join-us/join-accountant');
+    expect(screen.getByRole('heading', { name: 'التقديم على وظيفة' })).toBeTruthy();
+    expect(legacy.container.querySelector('[name=cv_files]')).not.toBeNull();
+    expect(legacy.container.querySelector('[name=email]')).toBeNull();
+  });
   it('sends light-service entry points and service cards to the logistics request form', () => {
     renderRoute('/');
     expect(screen.getByRole('link', { name: 'خدمات خفيفة' }).getAttribute('href')).toBe('/join-us/request-services');

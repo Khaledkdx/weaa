@@ -11,7 +11,7 @@ const answer = (query: string) => localAnswer(query, index, cms.company);
 describe('site index', () => {
   it('lists the public pages, forms and contract services with their paths', () => {
     const paths = index.map(entry => entry.path);
-    expect(paths).toEqual(expect.arrayContaining(['/', '/services', '/services/contracts', '/join-us/request-services', roadTransportPath, '/company-market', '/contact', '/join-us/courier-internal', '/join-us/join-accountant', '/services/iron-dome']));
+    expect(paths).toEqual(expect.arrayContaining(['/', '/services', '/services/contracts', '/join-us/request-services', roadTransportPath, '/company-market', '/contact', '/join-us/courier-internal', '/join-us/jobs', '/services/iron-dome']));
     expect(paths).not.toContain('/services/warehousing');
   });
 });
@@ -29,7 +29,7 @@ describe('local answers', () => {
   it('understands obvious speech and typing mistakes without asking to repeat', () => {
     expect(answer('عاوز فورم مناذيب الداهل').navigateTo).toBe('/join-us/courier-internal');
     expect(answer('عايز اسجل مناديب الخارح').navigateTo).toBe('/join-us/courier-external');
-    expect(answer('انا محاصب عاوز اشتغل').navigateTo).toBe('/join-us/join-accountant');
+    expect(answer('انا محاصب عاوز اشتغل').navigateTo).toBe('/join-us/jobs');
   });
   it('uses the previous courier question to understand a short answer', () => {
     const first = answer('عاوز اسجل مندوب');
@@ -55,8 +55,8 @@ describe('local answers', () => {
   it('takes a courier inside the kingdom to the internal courier form', () => {
     expect(answer('ابي اسجل مندوب داخل المملكة').navigateTo).toBe('/join-us/courier-internal');
   });
-  it('takes an accountant to the accountant form', () => {
-    expect(answer('انا محاسب وابغى اشتغل معكم').navigateTo).toBe('/join-us/join-accountant');
+  it('takes an accountant to the recruitment form', () => {
+    expect(answer('انا محاسب وابغى اشتغل معكم').navigateTo).toBe('/join-us/jobs');
   });
   it('routes transport requests to the road transport form', () => {
     expect(answer('عندي بضاعة ابغى شاحنة تنقلها').navigateTo).toBe(roadTransportPath);

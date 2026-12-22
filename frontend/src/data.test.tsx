@@ -4,6 +4,18 @@ import { saudiMobile, normalizeDigits } from './forms';
 import { seed } from './seed';
 
 describe('CMS compatibility', () => {
+  it('replaces saved accountant entry points without touching courier forms or restoring duplicates', () => {
+    const legacy = { ...seed.joinForms[0], id: 'form:join-accountant', slug: 'join-accountant', title: 'إذا كنت محاسبًا', submissionType: 'supabase' };
+    const section = { ...seed.homepageSections[0], cards: [{ ...seed.homepageSections[0].cards[0], destinationType: 'form', target: 'form:join-accountant' }] };
+    const raw = { ...seed, joinForms: [legacy, ...seed.joinForms.slice(1)], homepageSections: [section] };
+    const result = normalizeCms(raw);
+    expect(result.joinForms.map(form => form.slug)).toEqual(['jobs', 'courier-internal', 'courier-external']);
+    expect(result.joinForms.slice(1)).toEqual(seed.joinForms.slice(1));
+    expect(result.homepageSections[0].cards[0].target).toBe('/join-us/jobs');
+    expect(normalizeCms(result)).toEqual(result);
+    expect(normalizeCms({ ...raw, joinForms: [legacy, ...seed.joinForms] }).joinForms.filter(form => form.slug === 'jobs')).toHaveLength(1);
+    expect(raw.joinForms[0].slug).toBe('join-accountant');
+  });
   it('preserves current content and homepage order', () => {
     const result = normalizeCms({ ...seed, homepageSections: [seed.homepageSections[1], seed.homepageSections[0]], company: { ...seed.company, nameAr: 'عنوان معدل' } });
     expect(result.company.nameAr).toBe('عنوان معدل');
