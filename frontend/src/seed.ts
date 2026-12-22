@@ -1,3 +1,4 @@
+import { recruitmentForm, recruitmentPath } from './recruitment';
 import type { CmsContent, CmsItem, FormDefinition, HomeCard, HomeSection } from './types';
 
 const item = (titleAr: string, description: string, slug: string, serviceCategory = 'light'): CmsItem => ({
@@ -51,7 +52,7 @@ export const seed: CmsContent = {
   defaultServiceForm: { id: 'form:default-service', slug: 'default-service', title: 'طلب خدمة', description: '', audience: '', kind: 'service', enabled: true, submissionType: 'supabase', fields: [ field('name', 'الاسم الكامل'), field('phone', 'رقم الجوال', 'phone'), field('email', 'البريد الإلكتروني', 'email'), field('details', 'تفاصيل الطلب', 'textarea', false) ] },
   serviceFormOverrides: {},
   joinForms: [
-    { id: 'form:join-accountant', slug: 'join-accountant', title: 'إذا كنت محاسبًا', description: 'تقدم للانضمام إلى فريق وعاء.', audience: 'المحاسبون', kind: 'join', enabled: true, submissionType: 'supabase', fields: [field('name', 'الاسم'), field('phone', 'الجوال', 'phone'), field('email', 'البريد الإلكتروني', 'email'), field('experience', 'الخبرة', 'textarea'), field('cv', 'السيرة الذاتية', 'file')]},
+    recruitmentForm,
     ...courierForms,
   ],
   companyListings: [], socialTestimonials: [],
@@ -62,7 +63,7 @@ export const seed: CmsContent = {
     section('operations', 'خدمات التشغيل والعقود', 'cards', [{ ...card('vehicles', 'السيارات', ''), destinationType: 'contact' }, card('couriers', 'المناديب', '/join-us'), card('contracts', 'العقود', '/services/contracts'), { ...card('licenses', 'الترخيص', ''), destinationType: 'contact' }], 'خيارات واضحة لتجهيز أعمالك وتشغيلها.'),
     section('transport', 'النقل البري', 'cards', ['النقل الخفيف', 'الدينات', 'الحافلات', 'الدراجات', 'السيارات السيدان'].map((title, index) => ({ ...card(`transport-${index + 1}`, title, ''), destinationType: 'contact' })), 'اختر نوع النقل، وأخبرنا بما تحتاجه.'),
     section('market', 'عالم التقبيل', 'market', [{ ...card('sell', 'أريد بيع شركة', ''), destinationType: 'contact' }, { ...card('buy', 'أريد شراء شركة', ''), destinationType: 'contact' }, card('market-all', 'استكشف الفرص', '/company-market')], 'فرص بيع وشراء الشركات، وخطوتك التالية نحو الاستثمار.'),
-    section('join', 'انضم إلينا', 'cards', [{ ...card('inside', 'مناديب داخل المملكة', 'form:courier-internal'), destinationType: 'form' }, { ...card('outside', 'مناديب خارج المملكة', 'form:courier-external'), destinationType: 'form' }, card('jobs', 'طالب وظيفة', '/join-us')], 'اختر المسار الأقرب إليك وسجل بياناتك.'),
+    section('join', 'انضم إلينا', 'cards', [{ ...card('inside', 'مناديب داخل المملكة', 'form:courier-internal'), destinationType: 'form' }, { ...card('outside', 'مناديب خارج المملكة', 'form:courier-external'), destinationType: 'form' }, card('jobs', 'التقديم على وظيفة', recruitmentPath)], 'اختر المسار الأقرب إليك وسجل بياناتك.'),
     section('contact', 'لنبقَ على تواصل', 'contact'),
   ],
   accountantFormMigrated: true, courierFormsMigrated: true, courierCarFieldsMigrated: true, courierInternalDetailsMigrated: true, courierExternalProfessionMigrated: true, heavyTransportCardRemoved: true, lightServicesUnlisted: true,

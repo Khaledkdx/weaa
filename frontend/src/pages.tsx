@@ -1,3 +1,5 @@
+import { recruitmentForm, recruitmentPath } from './recruitment';
+import { RecruitmentForm } from './recruitmentForm';
 import React from 'react';
 import { mapEmbed, mapLink } from './location';
 import { Icon } from '@iconify/react';
@@ -323,7 +325,7 @@ function Join() {
       {forms.map((form, i) => {
         const fallback = form.slug === 'courier-internal' ? 'join-local'
           : form.slug === 'courier-external' ? 'join-global'
-          : form.slug === 'join-accountant' ? 'join-career'
+          : form.slug === 'jobs' ? 'join-career'
           : i === 0 ? 'join-operations'
           : i === 1 ? 'join-investor' : undefined;
         return <ContentCard key={form.id || form.slug} title={form.title} description={form.audience} to={`/join-us/${form.slug}`} index={i} media={imageFor(form.imageUrl, fallback)} fallbackMedia={fallback ? interiorImage(fallback) : undefined} actionLabel="سجّل الآن" />;
@@ -336,10 +338,12 @@ function Join() {
   </main></Shell>;
 }
 function JoinDetail() { const { slug } = useParams(); const { cms } = useCms(); const form = cms.joinForms.find(item => item.slug === slug && item.enabled); if (!form) return <NotFound />; return <Shell><main className="site-container page-body narrow-page interior-page interior-form-page"><Link className="back-link" to="/join-us"><Icon icon="solar:arrow-right-linear" /> العودة إلى الفئات</Link><InteriorIntro eyebrow="انضم إلينا" title={form.title} body={form.description} />{form.submissionType.startsWith('courier-') ? <CourierForm form={form} /> : <DynamicForm form={form} />}</main></Shell>; }
+function RecruitmentPage() { return <Shell><main className="site-container page-body narrow-page interior-page interior-form-page"><Link className="back-link" to="/join-us"><Icon icon="solar:arrow-right-linear" /> العودة إلى الفئات</Link><InteriorIntro eyebrow="فرص العمل" title={recruitmentForm.title} body={recruitmentForm.description} /><RecruitmentForm /></main></Shell>; }
 function PaymentSuccess() { return <Shell><main className="site-container page-body narrow-page interior-page interior-status"><Icon icon="solar:check-circle-linear" /><InteriorIntro eyebrow="الدفع" title="عدت من صفحة الدفع" body="تحقق من بريدك لمعرفة حالة العملية، أو تواصل مع فريق وعاء إذا احتجت مساعدة." /><Action to="/services">العودة للخدمات</Action></main></Shell>; }
 function NotFound() { return <Shell><main className="site-container page-body narrow-page interior-page interior-status"><Icon icon="solar:map-point-wave-linear" /><InteriorIntro eyebrow="الصفحة غير متاحة" title="لم نجد هذا الرابط" body="قد يكون المحتوى قد تغير أو أُزيل. يمكنك العودة للرئيسية ومتابعة التصفح." /><Action to="/">العودة للرئيسية</Action></main></Shell>; }
 
 export function App() { return <Routes>
+  <Route path={recruitmentPath} element={<RecruitmentPage />} /><Route path="/join-us/join-accountant" element={<Navigate to={recruitmentPath} replace />} />
   <Route path={roadTransportPath} element={<RoadTransportPage />} />
   <Route path={salePath} element={<CompanySalePage key="preliminary" />} /><Route path={executiveSalePath} element={<CompanySalePage key="executive" executive />} />
   <Route path="/" element={<Home />} /><Route path="/services" element={<ServicesHub />} /><Route path="/services/light" element={<ServiceListing category="light" />} /><Route path="/services/contracts" element={<ServiceListing category="contracts" />} /><Route path="/services/:slug" element={<ServiceDetail />} /><Route path="/frameworks" element={<Navigate to="/services" replace />} />
