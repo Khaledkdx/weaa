@@ -200,3 +200,9 @@ a.contact-channel:hover{border-color:var(--gold);background:var(--surface-2)}
 .recruitment-success h2{font-size:1.5rem;color:var(--success)}
 .recruitment-success strong{display:inline-block;font-size:1.25rem}
 @media(max-width:700px){.recruitment-fields{grid-template-columns:1fr}.recruitment-form .form-footer button{width:100%}}
+.courier-current-city{display:contents}
+.courier-recruitment-field{min-width:0}
+.courier-relocation{grid-column:1/-1;display:grid;gap:12px;padding-block:8px 16px;border-bottom:1px solid var(--line)}
+.courier-relocation-option{display:flex;align-items:center;gap:10px;font-size:1rem}
+.courier-relocation input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+.recruitment-form .attachment-control input{font-size:.875rem}
