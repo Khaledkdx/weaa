@@ -16,6 +16,15 @@ describe('CMS compatibility', () => {
     expect(normalizeCms({ ...raw, joinForms: [legacy, ...seed.joinForms] }).joinForms.filter(form => form.slug === 'jobs')).toHaveLength(1);
     expect(raw.joinForms[0].slug).toBe('join-accountant');
   });
+  it('updates a saved employee jobs listing to the new courier fields without touching other forms', () => {
+    const oldJobs = { ...seed.joinForms[0], title: 'التقديم على وظيفة', submissionType: 'hr-job', fields: [{ key: 'cv_files', label: 'السيرة الذاتية', type: 'file' as const, required: true, options: [] }] };
+    const result = normalizeCms({ ...seed, joinForms: [oldJobs, ...seed.joinForms.slice(1)] });
+    expect(result.joinForms[0].title).toBe('نموذج توظيف مناديب');
+    expect(result.joinForms[0].submissionType).toBe('dashboard-courier');
+    expect(result.joinForms[0].fields.some(field => field.key === 'social_insurance_registered')).toBe(true);
+    expect(result.joinForms[0].fields.some(field => field.key === 'cv_files')).toBe(false);
+    expect(result.joinForms.slice(1)).toEqual(seed.joinForms.slice(1));
+  });
   it('preserves current content and homepage order', () => {
     const result = normalizeCms({ ...seed, homepageSections: [seed.homepageSections[1], seed.homepageSections[0]], company: { ...seed.company, nameAr: 'عنوان معدل' } });
     expect(result.company.nameAr).toBe('عنوان معدل');

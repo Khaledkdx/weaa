@@ -1,4 +1,5 @@
 import type { FormDefinition } from './types';
+import { courierRecruitmentAttachments, courierRecruitmentFields, courierRecruitmentOptions, courierRecruitmentTitle } from './courierRecruitment';
 
 export const recruitmentPath = '/join-us/jobs';
 export const recruitmentFields = [
@@ -12,11 +13,12 @@ export const recruitmentFields = [
 export type RecruitmentData = Record<typeof recruitmentFields[number]['key'], string>;
 export const emptyRecruitmentData: RecruitmentData = { name: '', phone: '', city: '', job_title: '', education: '', notes: '' };
 export const recruitmentForm: FormDefinition = {
-  id: 'form:jobs', slug: 'jobs', title: 'التقديم على وظيفة',
-  description: 'انضم إلى فريق وعاء. سجّل معلوماتك والوظيفة المطلوبة وأرفق سيرتك الذاتية ليراجعها فريق الموارد البشرية.',
-  audience: 'فرص العمل في فريق وعاء', kind: 'join', enabled: true, submissionType: 'hr-job',
+  id: 'form:jobs', slug: 'jobs', title: courierRecruitmentTitle,
+  description: 'سجّل بياناتك وأرفق الهوية ورخصة السير للتقديم على فرص العمل مع فريق مناديب وعاء.',
+  audience: 'فرص العمل مع فريق المناديب', kind: 'join', enabled: true, submissionType: 'dashboard-courier',
   fields: [
-    ...recruitmentFields.map(field => ({ key: field.key, label: field.label, type: field.key === 'notes' ? 'textarea' as const : field.key === 'phone' ? 'phone' as const : 'text' as const, required: true, options: [] })),
-    { key: 'cv_files', label: 'السيرة الذاتية', type: 'file', required: true, options: [] },
+    ...courierRecruitmentFields.map(field => ({ key: field.key, label: field.label, type: field.type === 'select' ? 'select' as const : field.type === 'tel' ? 'phone' as const : 'text' as const, required: true, options: Object.values(courierRecruitmentOptions[field.key] || {}) })),
+    { key: 'relocationCities', label: 'إمكانية التنقل بين المدن', type: 'text', required: false, options: [] },
+    ...courierRecruitmentAttachments.map(attachment => ({ key: attachment.key, label: attachment.label, type: 'file' as const, required: attachment.required, options: [] })),
   ],
 };

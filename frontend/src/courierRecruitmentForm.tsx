@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { courierCities } from './courierInternal';
 import { validateFiles } from './forms';
+import { createCourierDashboardSubmission } from './courierRecruitmentDashboard';
 import { courierRecruitmentAttachments, courierRecruitmentFields, courierRecruitmentOptions, emptyCourierRecruitmentFiles, emptyCourierRecruitmentValues, validateCourierRecruitment, type CourierRecruitmentDraft, type CourierRecruitmentReceipt } from './courierRecruitment';
 
-type Props = { onSubmit: (draft: CourierRecruitmentDraft) => Promise<CourierRecruitmentReceipt> };
+type Props = { onSubmit?: (draft: CourierRecruitmentDraft) => Promise<CourierRecruitmentReceipt> };
 export function CourierRecruitmentForm({ onSubmit }: Props) {
   const [values, setValues] = useState({ ...emptyCourierRecruitmentValues });
   const [files, setFiles] = useState(emptyCourierRecruitmentFiles);
@@ -14,6 +15,7 @@ export function CourierRecruitmentForm({ onSubmit }: Props) {
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<CourierRecruitmentReceipt | null>(null);
   const busy = useRef(false);
+  const dashboardSubmit = useRef<ReturnType<typeof createCourierDashboardSubmission> | null>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy.current || !event.currentTarget.reportValidity()) return;
@@ -21,7 +23,8 @@ export function CourierRecruitmentForm({ onSubmit }: Props) {
     try {
       const draft = validateCourierRecruitment({ values, files, relocationCities, anywhere });
       await validateFiles(Object.values(draft.files).flat());
-      const result = await onSubmit(draft);
+      dashboardSubmit.current ||= createCourierDashboardSubmission();
+      const result = await (onSubmit || dashboardSubmit.current)(draft);
       setReceipt(result); setValues({ ...emptyCourierRecruitmentValues }); setFiles(emptyCourierRecruitmentFiles()); setRelocationCities([]); setAnywhere(false); setQuery('');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'تعذر إرسال الطلب. أعد المحاولة.'); }
     finally { busy.current = false; setPending(false); }

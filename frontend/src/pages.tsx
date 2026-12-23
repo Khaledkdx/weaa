@@ -1,5 +1,5 @@
 import { recruitmentForm, recruitmentPath } from './recruitment';
-import { RecruitmentForm } from './recruitmentForm';
+import { CourierRecruitmentForm } from './courierRecruitmentForm';
 import React from 'react';
 import { mapEmbed, mapLink } from './location';
 import { Icon } from '@iconify/react';
@@ -338,7 +338,7 @@ function Join() {
   </main></Shell>;
 }
 function JoinDetail() { const { slug } = useParams(); const { cms } = useCms(); const form = cms.joinForms.find(item => item.slug === slug && item.enabled); if (!form) return <NotFound />; return <Shell><main className="site-container page-body narrow-page interior-page interior-form-page"><Link className="back-link" to="/join-us"><Icon icon="solar:arrow-right-linear" /> العودة إلى الفئات</Link><InteriorIntro eyebrow="انضم إلينا" title={form.title} body={form.description} />{form.submissionType.startsWith('courier-') ? <CourierForm form={form} /> : <DynamicForm form={form} />}</main></Shell>; }
-function RecruitmentPage() { return <Shell><main className="site-container page-body narrow-page interior-page interior-form-page"><Link className="back-link" to="/join-us"><Icon icon="solar:arrow-right-linear" /> العودة إلى الفئات</Link><InteriorIntro eyebrow="فرص العمل" title={recruitmentForm.title} body={recruitmentForm.description} /><RecruitmentForm /></main></Shell>; }
+function RecruitmentPage() { return <Shell><main className="site-container page-body narrow-page interior-page interior-form-page"><Link className="back-link" to="/join-us"><Icon icon="solar:arrow-right-linear" /> العودة إلى الفئات</Link><InteriorIntro eyebrow="فرص عمل المناديب" title={recruitmentForm.title} body={recruitmentForm.description} /><CourierRecruitmentForm /></main></Shell>; }
 function PaymentSuccess() { return <Shell><main className="site-container page-body narrow-page interior-page interior-status"><Icon icon="solar:check-circle-linear" /><InteriorIntro eyebrow="الدفع" title="عدت من صفحة الدفع" body="تحقق من بريدك لمعرفة حالة العملية، أو تواصل مع فريق وعاء إذا احتجت مساعدة." /><Action to="/services">العودة للخدمات</Action></main></Shell>; }
 function NotFound() { return <Shell><main className="site-container page-body narrow-page interior-page interior-status"><Icon icon="solar:map-point-wave-linear" /><InteriorIntro eyebrow="الصفحة غير متاحة" title="لم نجد هذا الرابط" body="قد يكون المحتوى قد تغير أو أُزيل. يمكنك العودة للرئيسية ومتابعة التصفح." /><Action to="/">العودة للرئيسية</Action></main></Shell>; }
 

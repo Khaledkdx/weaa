@@ -1,4 +1,6 @@
 // These are local form keys. They are not an asserted contract for the external courier or HR APIs.
+export const courierRecruitmentTitle = 'نموذج توظيف مناديب';
+export const courierRecruitmentSlug = 'courier-recruitment';
 export const courierRecruitmentFields = [
   { key: 'name', label: 'الاسم', type: 'text', max: 160 },
   { key: 'phone', label: 'رقم التواصل', type: 'tel', max: 40 },

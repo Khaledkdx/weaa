@@ -1,9 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { CourierRecruitmentForm } from './courierRecruitmentForm';
 import { courierRecruitmentFields } from './courierRecruitment';
+import { createJoinRequest } from './data';
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+vi.mock('./data', () => ({ createJoinRequest: vi.fn().mockResolvedValue(undefined) }));
+beforeEach(() => { vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function file(name: string) {
   const value = new File(['%PDF-1.4'], name, { type: 'application/pdf' });
   Object.defineProperty(value, 'slice', { value: () => ({ arrayBuffer: async () => new Uint8Array([37, 80, 68, 70, 45]).buffer }) });
@@ -16,6 +19,16 @@ function fill(container: HTMLElement) {
   return values;
 }
 describe('replacement courier recruitment form', () => {
+  it('saves through the dashboard by default without contacting an external recruitment API', async () => {
+    const network = vi.fn(); vi.stubGlobal('fetch', network);
+    const { container } = render(<CourierRecruitmentForm />); fill(container);
+    fireEvent.change(container.querySelector('[name=identity_files]')!, { target: { files: [file('identity.pdf')] } });
+    fireEvent.change(container.querySelector('[name=license_files]')!, { target: { files: [file('license.pdf')] } });
+    fireEvent.submit(container.querySelector('form')!);
+    await screen.findByText('تم استلام طلب توظيفك بنجاح');
+    expect(createJoinRequest).toHaveBeenCalledWith(expect.objectContaining({ form_slug: 'courier-recruitment', name: 'متقدم اختبار' }), expect.any(Array), expect.any(Map));
+    expect(network).not.toHaveBeenCalled();
+  });
   it('contains only the requested fields and four attachment categories', () => {
     const { container } = render(<CourierRecruitmentForm onSubmit={vi.fn()} />);
     const names = [...container.querySelectorAll('[name]')].map(element => element.getAttribute('name'));

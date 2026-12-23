@@ -38,18 +38,21 @@ describe('join us service inquiry', () => {
 });
 
 describe('public form locations', () => {
-  it('replaces the accountant listing with the HR application and redirects its old URL', () => {
+  it('opens dashboard-only courier recruitment and redirects the old accountant URL', () => {
     const join = renderRoute('/join-us');
-    expect(screen.getByRole('link', { name: /التقديم على وظيفة/ }).getAttribute('href')).toBe('/join-us/jobs');
+    expect(screen.getByRole('link', { name: /نموذج توظيف مناديب/ }).getAttribute('href')).toBe('/join-us/jobs');
     expect(join.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
     cleanup();
     const home = renderRoute('/');
-    expect(screen.getByRole('link', { name: /التقديم على وظيفة/ }).getAttribute('href')).toBe('/join-us/jobs');
+    expect(screen.getByRole('link', { name: /نموذج توظيف مناديب/ }).getAttribute('href')).toBe('/join-us/jobs');
     expect(home.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
     cleanup();
     const legacy = renderRoute('/join-us/join-accountant');
-    expect(screen.getByRole('heading', { name: 'التقديم على وظيفة' })).toBeTruthy();
-    expect(legacy.container.querySelector('[name=cv_files]')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'نموذج توظيف مناديب' })).toBeTruthy();
+    expect(legacy.container.querySelector('[name=identity_files]')).not.toBeNull();
+    expect(legacy.container.querySelector('[name=social_insurance_registered]')).not.toBeNull();
+    expect(legacy.container.querySelector('[name=cv_files]')).toBeNull();
+    expect(legacy.container.querySelector('[name=job_title]')).toBeNull();
     expect(legacy.container.querySelector('[name=email]')).toBeNull();
   });
   it('sends light-service entry points and service cards to the logistics request form', () => {
