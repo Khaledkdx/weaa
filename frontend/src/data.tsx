@@ -50,11 +50,15 @@ export function normalizeCms(raw: unknown): CmsContent {
   // Replace the legacy accountant listing at read time, including already-saved CMS content.
   // Keep historical requests intact; only public entry points change.
   const hasRecruitment = merged.joinForms.some(form => form.slug === 'jobs');
-  merged.joinForms = merged.joinForms.flatMap(form => form.slug !== 'join-accountant' ? [form] : hasRecruitment ? [] : [{ ...recruitmentForm, imageUrl: form.imageUrl }]);
+  merged.joinForms = merged.joinForms.flatMap(form => {
+    if (form.slug === 'join-accountant') return hasRecruitment ? [] : [{ ...recruitmentForm, imageUrl: form.imageUrl }];
+    if (form.slug === 'jobs') return [{ ...recruitmentForm, enabled: form.enabled, imageUrl: form.imageUrl }];
+    return [form];
+  });
   if (!value.accountantFormMigrated && !merged.joinForms.some(form => form.slug === 'jobs')) merged.joinForms.unshift(recruitmentForm);
   merged.homepageSections = merged.homepageSections.map(section => ({ ...section, cards: section.cards.map(card => {
     const legacy = ['form:join-accountant', '/join-us/join-accountant'].includes(card.target);
-    if (legacy || (section.id === 'join' && card.id === 'jobs')) return { ...card, title: 'التقديم على وظيفة', destinationType: 'path', target: recruitmentPath };
+    if (legacy || card.target === recruitmentPath || (section.id === 'join' && card.id === 'jobs')) return { ...card, title: recruitmentForm.title, destinationType: 'path', target: recruitmentPath };
     return card;
   }) }));
   if (!value.courierFormsMigrated) {
