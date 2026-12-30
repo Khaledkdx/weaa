@@ -51,7 +51,10 @@ export function normalizeCms(raw: unknown): CmsContent {
   // Restore the old CV form as its own entry without replacing courier recruitment.
   const hadAccountant = merged.joinForms.some(form => form.slug === employmentForm.slug);
   merged.joinForms = merged.joinForms.flatMap(form => {
-    if (form.slug === employmentForm.slug && !value.employmentFormRestored) return [{ ...employmentForm, imageUrl: form.imageUrl }];
+    if (form.slug === employmentForm.slug) {
+      if (!value.employmentFormRestored) return [{ ...employmentForm, imageUrl: form.imageUrl }];
+      if (form.title === 'للتوظيف') return [{ ...form, title: employmentForm.title }];
+    }
     if (form.slug === 'jobs') return [{ ...recruitmentForm, enabled: form.enabled, imageUrl: form.imageUrl }];
     return [form];
   });

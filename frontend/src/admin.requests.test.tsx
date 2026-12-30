@@ -44,11 +44,11 @@ const request = (slug: string, title: string, fields: Record<string, string>) =>
 
 describe('form submissions in the dashboard', () => {
   it('shows restored employment applications and private CVs in join requests', async () => {
-    await createJoinRequest({ form_slug: 'join-accountant', form_title: 'للتوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد' }, [{ key: 'cv', label: 'السيرة الذاتية', file: new File(['%PDF-'], 'demo-cv.pdf') }]);
+    await createJoinRequest({ form_slug: 'join-accountant', form_title: 'نموذج التوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد' }, [{ key: 'cv', label: 'السيرة الذاتية', file: new File(['%PDF-'], 'demo-cv.pdf') }]);
     render(<MemoryRouter><Admin /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'طلبات الانضمام' }));
     await screen.findByText('متقدم تجريبي');
-    for (const value of ['للتوظيف', 'applicant@example.com', 'خبرة تجريبية']) expect(screen.getByText(value)).toBeTruthy();
+    for (const value of ['نموذج التوظيف', 'applicant@example.com', 'خبرة تجريبية']) expect(screen.getByText(value)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'عرض المستند' }));
     expect((await screen.findByRole('link', { name: 'فتح المستند' })).getAttribute('href')).toMatch(/^https:\/\/files\.example\.com\//);
     fireEvent.click(screen.getByRole('button', { name: 'طلبات المناديب' }));
@@ -64,7 +64,7 @@ describe('form submissions in the dashboard', () => {
     render(<MemoryRouter><Admin /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'طلبات المناديب' }));
     await screen.findByText('متقدم اختبار وهمي');
-    for (const value of ['نموذج توظيف مناديب', '2000000000', 'الرياض', 'مندوب توصيل', 'متزوج', 'نقل خفيف', 'جميع مناطق المملكة']) expect(screen.getByText(value)).toBeTruthy();
+    for (const value of ['توظيف المناديب السعوديين', '2000000000', 'الرياض', 'مندوب توصيل', 'متزوج', 'نقل خفيف', 'جميع مناطق المملكة']) expect(screen.getByText(value)).toBeTruthy();
     expect(screen.getByText(/هل مسجل بالتأمينات؟/)).toBeTruthy();
     expect(screen.getByText(/هل تمتلك سيارة؟/)).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'عرض المستند' })).toHaveLength(2);
