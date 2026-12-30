@@ -69,6 +69,12 @@ export function normalizeCms(raw: unknown): CmsContent {
     if (!value.employmentFormRestored && section.id === 'join' && !cards.some(card => card.target === employmentPath || card.id === employmentHomepageCard.id)) cards.push(employmentHomepageCard);
     return { ...section, cards };
   });
+  // Saved content still marks the CV as required. Relax it once; later dashboard edits win.
+  if (!value.employmentCvOptional) {
+    merged.joinForms = merged.joinForms.map(form => form.slug !== employmentForm.slug ? form : {
+      ...form, fields: form.fields.map(field => field.key === 'cv' ? { ...field, required: false } : field),
+    });
+  }
   if (!value.courierFormsMigrated) {
     for (const form of courierForms) if (!merged.joinForms.some(item => item.slug === form.slug)) merged.joinForms.push(form);
   }
@@ -102,6 +108,7 @@ export function normalizeCms(raw: unknown): CmsContent {
   }
   merged.accountantFormMigrated = true;
   merged.employmentFormRestored = true;
+  merged.employmentCvOptional = true;
   merged.courierFormsMigrated = true;
   merged.courierCarFieldsMigrated = true;
   merged.courierInternalDetailsMigrated = true;

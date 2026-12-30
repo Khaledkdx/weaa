@@ -68,5 +68,5 @@ export const seed: CmsContent = {
     section('join', 'انضم إلينا', 'cards', [{ ...card('inside', 'مناديب داخل المملكة', 'form:courier-internal'), destinationType: 'form' }, { ...card('outside', 'مناديب خارج المملكة', 'form:courier-external'), destinationType: 'form' }, card('jobs', recruitmentForm.title, recruitmentPath), employmentHomepageCard], 'اختر المسار الأقرب إليك وسجل بياناتك.'),
     section('contact', 'لنبقَ على تواصل', 'contact'),
   ],
-  accountantFormMigrated: true, employmentFormRestored: true, courierFormsMigrated: true, courierCarFieldsMigrated: true, courierInternalDetailsMigrated: true, courierExternalProfessionMigrated: true, heavyTransportCardRemoved: true, lightServicesUnlisted: true,
+  accountantFormMigrated: true, employmentFormRestored: true, employmentCvOptional: true, courierFormsMigrated: true, courierCarFieldsMigrated: true, courierInternalDetailsMigrated: true, courierExternalProfessionMigrated: true, heavyTransportCardRemoved: true, lightServicesUnlisted: true,
 };

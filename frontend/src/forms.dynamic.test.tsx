@@ -24,9 +24,6 @@ describe('general join form completeness', () => {
     for (const [label, value] of [['الاسم', 'متقدم تجريبي'], ['الجوال', '٠٥٠٠٠٠٠٠٠٠'], ['البريد الإلكتروني', 'applicant@example.com'], ['الخبرة', 'خبرة تجريبية']]) {
       fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
     }
-    fireEvent.submit(container.querySelector('form')!);
-    await screen.findByRole('alert');
-    expect(createJoinRequest).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText('السيرة الذاتية'), { target: { files: [pdf('demo-cv.pdf')] } });
     fireEvent.submit(container.querySelector('form')!);
     await waitFor(() => expect(createJoinRequest).toHaveBeenCalledOnce());
@@ -36,6 +33,17 @@ describe('general join form completeness', () => {
     expect(vi.mocked(createJoinRequest).mock.calls[0][1]).toEqual([
       expect.objectContaining({ key: 'cv', label: 'السيرة الذاتية', file: expect.any(File) }),
     ]);
+    expect((await screen.findByRole('status')).textContent).toContain('بنجاح');
+  });
+  it('accepts an employment application without a CV', async () => {
+    const { container } = render(<DynamicForm form={employmentForm} />);
+    for (const [label, value] of [['الاسم', 'متقدم تجريبي'], ['الجوال', '0500000000'], ['البريد الإلكتروني', 'applicant@example.com'], ['الخبرة', 'خبرة تجريبية']]) {
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
+    }
+    expect((screen.getByLabelText('السيرة الذاتية') as HTMLInputElement).required).toBe(false);
+    fireEvent.submit(container.querySelector('form')!);
+    await waitFor(() => expect(createJoinRequest).toHaveBeenCalledOnce());
+    expect(vi.mocked(createJoinRequest).mock.calls[0][1]).toEqual([]);
     expect((await screen.findByRole('status')).textContent).toContain('بنجاح');
   });
   it('requires every mandatory attachment and sends all of them with the remaining fields', async () => {
