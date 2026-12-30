@@ -9,6 +9,8 @@ const titles = new Map(Object.entries({
   'company-sale': 'بيع شركة مبدئي', 'company-sale-executive': 'بيع شركة تنفيذي',
   'road-transport': 'النقل البري', 'logistics-inquiry': 'الخدمات اللوجستية', 'contact-message': 'رسائل التواصل',
 }));
+const serviceForms = new Set(['logistics-inquiry', 'contact-message']);
+const knownForms = [...titles].map(([slug, form]) => [(serviceForms.has(slug) ? 'service_requests:' : 'join_requests:') + slug, form]);
 
 function prepare(table, row) {
   const join = table === 'join_requests';
@@ -44,19 +46,25 @@ async function synchronize(source, drive) {
   await drive.index();
   const root = await drive.folder('root', 'وعاء - طلبات النماذج');
   let missing = 0, linked = 0;
-  for (const row of rows) {
-    if (!row.documents.length) continue;
-    const form = await drive.folder('form:' + row.group, clean(row.form).slice(0, 90), root.id);
-    const folder = await drive.folder('request:' + row.key, row.fileName, form.id);
-    row.folder = folder.webViewLink;
+  const groups = new Map();
+  let position = 0;
+  async function copyRow(row) {
+    if (!row.documents.length) return;
+    const group = drive.find('form:' + row.group, root.id);
+    let folder = drive.find('request:' + row.key, group?.id);
+    if (folder && !group) throw new Error('folder-moved');
     for (const doc of row.documents) {
       const ext = extension(doc.path);
       if (ext) {
         const key = 'file:' + digest([row.key, doc.path]);
-        let file = drive.find(key, folder.id);
-        if (!file) {
+        let file = drive.find(key, folder?.id);
+        if (file && !folder) throw new Error('folder-moved');
+        if (!file && (!source.has || source.has(doc.path))) {
           const bytes = await source.download(doc.path);
           if (bytes) {
+            if (!groups.has(row.group)) groups.set(row.group, drive.folder('form:' + row.group, clean(row.form).slice(0, 90), root.id));
+            const form = await groups.get(row.group);
+            folder = await drive.folder('request:' + row.key, row.fileName, form.id);
             const title = row.fileName + ' - ' + clean(doc.label).slice(0, 65) + '.' + ext;
             const mime = ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg';
             file = await drive.upload(key, title, folder.id, mime, bytes);
@@ -67,14 +75,48 @@ async function synchronize(source, drive) {
       if (doc.url) linked++;
       else missing++;
     }
+    if (folder) row.folder = folder.webViewLink;
   }
-  const fingerprint = digest(['workbook-v1', rows]);
-  const current = drive.find('workbook', root.id);
-  const changed = current?.appProperties?.snapshot !== fingerprint;
-  const book = changed ? await drive.upload('workbook', 'طلبات وعاء.xlsx', root.id,
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    await require('./workbook.cjs').build(rows), current, fingerprint) : current;
-  return { count: rows.length, linked, missing, changed, workbook: book.webViewLink, folder: root.webViewLink };
+  let failure;
+  async function worker() {
+    while (!failure && position < rows.length) {
+      try { await copyRow(rows[position++]); }
+      catch (error) { failure = error; }
+    }
+  }
+  await Promise.all(Array.from({length: source.parallel || 2}, worker));
+  if (failure) throw failure;
+  // One workbook per form. Known forms get a file before their first request arrives.
+  const forms = new Map(knownForms.map(([group, form]) => [group, { form, rows: [] }]));
+  for (const row of rows) {
+    if (!forms.has(row.group)) forms.set(row.group, { form: row.form, rows: [] });
+    forms.get(row.group).rows.push(row);
+  }
+  const known = new Set(knownForms.map(([group]) => group)), workbooks = [];
+  let changed = false, conflict;
+  for (const [group, { form, rows: items }] of forms) {
+    // Future forms carry their slug so equal titles never produce equal file names.
+    const name = known.has(group) ? form : clean(form).slice(0, 90) + ' - ' + clean(group.slice(group.indexOf(':') + 1)).slice(0, 60);
+    const key = 'workbook:' + group;
+    const fingerprint = digest(['workbook-v2', form, items]);
+    let book = drive.find(key, root.id) || drive.adopt(name + '.xlsx', root.id);
+    if (book?.appProperties?.snapshot !== fingerprint) {
+      try {
+        book = await drive.upload(key, name + '.xlsx', root.id,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          await require('./workbook.cjs').build(form, items), book, fingerprint);
+      } catch (error) {
+        // An edited file must not stop the other forms from updating.
+        if (error.message !== 'workbook-conflict') throw error;
+        conflict = error;
+        continue;
+      }
+      changed = true;
+    }
+    workbooks.push({ form: name, count: items.length, url: book.webViewLink });
+  }
+  if (conflict) throw conflict;
+  return { count: rows.length, linked, missing, changed, workbooks, folder: root.webViewLink };
 }
 
 module.exports = { prepare, synchronize, digest };

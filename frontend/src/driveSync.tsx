@@ -3,7 +3,7 @@ import { supabase } from './data';
 
 type Archive = {
   configured: boolean; running?: boolean; failure?: string; completed?: string;
-  workbook?: string; folder?: string; count?: number; linked?: number; missing?: number;
+  workbooks?: { form: string; count: number; url: string }[]; folder?: string; count?: number; linked?: number; missing?: number;
 };
 
 async function checkDrive(method: 'GET' | 'POST'): Promise<Archive> {
@@ -50,12 +50,12 @@ export function DriveSync() {
   const busy = sending || archive.running;
   return <section aria-label="مزامنة Google Drive" className="admin-toolbar">
     <div aria-live="polite">
-      <strong>ملف Excel لكل النماذج</strong>
+      <strong>ملف Excel مستقل لكل نموذج</strong>
       <div>{archive.completed ? 'آخر مزامنة بتوقيت الرياض ' + new Date(archive.completed).toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh' }) : 'بانتظار أول مزامنة'}</div>
       {archive.completed && <div>{archive.count} طلب · {archive.linked} مرفق على Drive{archive.missing ? ' · ' + archive.missing + ' مرفق غير متاح' : ''}</div>}
       {archive.failure && <div role="alert">{archive.failure}</div>}
     </div>
-    {archive.workbook && <a className="admin-link" href={archive.workbook} target="_blank" rel="noopener noreferrer">فتح ملف Excel</a>}
+    {archive.workbooks?.map(book => <a className="admin-link" key={book.url} href={book.url} target="_blank" rel="noopener noreferrer">{book.form} ({book.count})</a>)}
     {archive.folder && <a className="admin-link" href={archive.folder} target="_blank" rel="noopener noreferrer">فتح مجلد Drive</a>}
     <button type="button" className="admin-link" disabled={busy} onClick={() => void sync()}>{busy ? 'جارٍ رفع الطلبات…' : 'مزامنة الآن'}</button>
   </section>;
