@@ -44,19 +44,25 @@ async function synchronize(source, drive) {
   await drive.index();
   const root = await drive.folder('root', 'وعاء - طلبات النماذج');
   let missing = 0, linked = 0;
-  for (const row of rows) {
-    if (!row.documents.length) continue;
-    const form = await drive.folder('form:' + row.group, clean(row.form).slice(0, 90), root.id);
-    const folder = await drive.folder('request:' + row.key, row.fileName, form.id);
-    row.folder = folder.webViewLink;
+  const groups = new Map();
+  let position = 0;
+  async function copyRow(row) {
+    if (!row.documents.length) return;
+    const group = drive.find('form:' + row.group, root.id);
+    let folder = drive.find('request:' + row.key, group?.id);
+    if (folder && !group) throw new Error('folder-moved');
     for (const doc of row.documents) {
       const ext = extension(doc.path);
       if (ext) {
         const key = 'file:' + digest([row.key, doc.path]);
-        let file = drive.find(key, folder.id);
-        if (!file) {
+        let file = drive.find(key, folder?.id);
+        if (file && !folder) throw new Error('folder-moved');
+        if (!file && (!source.has || source.has(doc.path))) {
           const bytes = await source.download(doc.path);
           if (bytes) {
+            if (!groups.has(row.group)) groups.set(row.group, drive.folder('form:' + row.group, clean(row.form).slice(0, 90), root.id));
+            const form = await groups.get(row.group);
+            folder = await drive.folder('request:' + row.key, row.fileName, form.id);
             const title = row.fileName + ' - ' + clean(doc.label).slice(0, 65) + '.' + ext;
             const mime = ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg';
             file = await drive.upload(key, title, folder.id, mime, bytes);
@@ -67,7 +73,17 @@ async function synchronize(source, drive) {
       if (doc.url) linked++;
       else missing++;
     }
+    if (folder) row.folder = folder.webViewLink;
   }
+  let failure;
+  async function worker() {
+    while (!failure && position < rows.length) {
+      try { await copyRow(rows[position++]); }
+      catch (error) { failure = error; }
+    }
+  }
+  await Promise.all(Array.from({length: source.parallel || 2}, worker));
+  if (failure) throw failure;
   const fingerprint = digest(['workbook-v1', rows]);
   const current = drive.find('workbook', root.id);
   const changed = current?.appProperties?.snapshot !== fingerprint;

@@ -121,3 +121,37 @@ test('admin checks fail closed and concurrent runs coalesce', async () => {
   assert((await call('Bearer admin')).value.running);
   await call('Bearer admin'); assert.equal(runs, 1); release();
 });
+
+test('inventory skips removed objects and preserves links after source cleanup', async () => {
+  const { drive, files } = mockDrive();
+  const path = 'join-forms/' + id + '/sample.pdf';
+  const row = { ...base, form_slug: 'courier-recruitment', fields: { 'request_document:الهوية': path } };
+  const source = { rows: async table => table === 'join_requests' ? [row] : [],
+    has: () => false, download: () => assert.fail('absent from storage') };
+  assert.equal((await synchronize(source, drive)).missing, 1);
+  assert.equal(files.size, 2);
+  source.has = p => p === path;
+  source.download = async () => Buffer.from('sample');
+  assert.equal((await synchronize(source, drive)).linked, 1);
+  source.has = () => false;
+  assert.equal((await synchronize(source, drive)).changed, false);
+  files.delete('form:join_requests:courier-recruitment');
+  await assert.rejects(synchronize(source, drive), /folder-moved/);
+});
+
+test('scheduled worker checks the dedicated token, filters inventory and omits links', async () => {
+  const { handle } = await import('./edge.mjs');
+  const token = 'a'.repeat(64);
+  const config = { ...env, SUPABASE_SERVICE_ROLE_KEY: env.WEAA_DRIVE_SUPABASE_KEY, WEAA_DRIVE_TRIGGER: token };
+  const post = (key, body = '["saved"]') => new Request('https://test.invalid', {
+    method:'POST', headers:{'X-Weaa-Trigger':key}, body,
+  });
+  for (const key of ['', 'b'.repeat(64), 'bad']) assert.equal((await handle(post(key), config)).status, 403);
+  assert.equal((await handle(post(token, '{}'), config)).status, 400);
+  const result = await handle(post(token), config, async source => {
+    assert.equal(source.has('saved'), true);
+    assert.equal(source.has('absent'), false);
+    return { count:2, linked:1, missing:1, changed:true, workbook:'private' };
+  });
+  assert.deepEqual(await result.json(), { count:2, linked:1, missing:1, changed:true });
+});
