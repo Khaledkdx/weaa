@@ -11,7 +11,8 @@ const courierWords = ['مندوب', 'مناديب', 'توصيل', 'دليفري'
 const formWords: Record<string, string[]> = {
   'courier-internal': [...courierWords, 'داخل المملكة', 'داخل', 'محلي', 'المملكة'],
   'courier-external': [...courierWords, 'خارج المملكة', 'خارج', 'دولي', 'عالمي'],
-  'jobs': ['محاسب', 'محاسبة', 'محاسبين', 'مالية', 'وظيفة', 'وظائف', 'توظيف', 'عمل', 'أشتغل'],
+  'jobs': ['توظيف مناديب', 'وظائف مناديب', 'توظيف مندوب'],
+  'join-accountant': ['محاسب', 'محاسبة', 'محاسبين', 'مالية', 'وظيفة', 'وظائف', 'توظيف', 'عمل', 'أشتغل'],
 };
 
 // Everything the assistant can take a visitor to, built from the CMS so admin edits are reflected without a deploy.

@@ -4,17 +4,38 @@ import { saudiMobile, normalizeDigits } from './forms';
 import { seed } from './seed';
 
 describe('CMS compatibility', () => {
-  it('replaces saved accountant entry points without touching courier forms or restoring duplicates', () => {
+  it('restores the legacy CV form separately while retaining courier recruitment and historical links', () => {
     const legacy = { ...seed.joinForms[0], id: 'form:join-accountant', slug: 'join-accountant', title: 'إذا كنت محاسبًا', submissionType: 'supabase' };
-    const section = { ...seed.homepageSections[0], cards: [{ ...seed.homepageSections[0].cards[0], destinationType: 'form', target: 'form:join-accountant' }] };
-    const raw = { ...seed, joinForms: [legacy, ...seed.joinForms.slice(1)], homepageSections: [section] };
+    const section = { ...seed.homepageSections.find(section => section.id === 'join')!, cards: [{ ...seed.homepageSections[0].cards[0], destinationType: 'form', target: 'form:join-accountant' }] };
+    const couriers = seed.joinForms.slice(1, 3);
+    const raw = { ...seed, employmentFormRestored: false, joinForms: [legacy, ...couriers], homepageSections: [section] };
     const result = normalizeCms(raw);
-    expect(result.joinForms.map(form => form.slug)).toEqual(['jobs', 'courier-internal', 'courier-external']);
-    expect(result.joinForms.slice(1)).toEqual(seed.joinForms.slice(1));
-    expect(result.homepageSections[0].cards[0].target).toBe('/join-us/jobs');
+    expect(result.joinForms.map(form => form.slug)).toEqual(['jobs', 'join-accountant', 'courier-internal', 'courier-external']);
+    expect(result.joinForms.slice(2)).toEqual(couriers);
+    expect(result.joinForms[1].title).toBe('للتوظيف');
+    expect(result.joinForms[1].fields.map(field => field.key)).toEqual(['name', 'phone', 'email', 'experience', 'cv']);
+    expect(result.homepageSections[0].cards).toHaveLength(1);
+    expect(result.homepageSections[0].cards[0]).toMatchObject({ title: 'للتوظيف', target: '/join-us/join-accountant' });
     expect(normalizeCms(result)).toEqual(result);
-    expect(normalizeCms({ ...raw, joinForms: [legacy, ...seed.joinForms] }).joinForms.filter(form => form.slug === 'jobs')).toHaveLength(1);
-    expect(raw.joinForms[0].slug).toBe('join-accountant');
+    const both = normalizeCms({ ...raw, joinForms: [seed.joinForms[0], legacy, ...couriers] });
+    expect(both.joinForms.filter(form => form.slug === 'jobs')).toHaveLength(1);
+    expect(both.joinForms.filter(form => form.slug === 'join-accountant')).toHaveLength(1);
+    expect(raw.joinForms[0].title).toBe('إذا كنت محاسبًا');
+  });
+  it('restores a missing employment form and home card once into the current saved CMS', () => {
+    const raw = { ...seed, employmentFormRestored: undefined, joinForms: seed.joinForms.filter(form => form.slug !== 'join-accountant'), homepageSections: seed.homepageSections.map(section => ({ ...section, cards: section.cards.filter(card => card.target !== '/join-us/join-accountant') })) };
+    const result = normalizeCms(raw);
+    expect(result.joinForms).toEqual(seed.joinForms);
+    expect(result.homepageSections.find(section => section.id === 'join')?.cards.filter(card => card.target === '/join-us/join-accountant')).toHaveLength(1);
+    expect(result.joinForms[0]).toEqual(seed.joinForms[0]);
+    expect(normalizeCms(result)).toEqual(result);
+  });
+  it('preserves later employment edits and removals after the one-time restoration', () => {
+    const edited = { ...seed.joinForms[3], title: 'توظيف الفريق', enabled: false, fields: seed.joinForms[3].fields.slice(0, 3) };
+    expect(normalizeCms({ ...seed, joinForms: [edited] }).joinForms).toEqual([edited]);
+    const result = normalizeCms({ ...seed, joinForms: [], homepageSections: seed.homepageSections.map(section => ({ ...section, cards: [] })) });
+    expect(result.joinForms).toEqual([]);
+    expect(result.homepageSections.every(section => section.cards.length === 0)).toBe(true);
   });
   it('updates a saved employee jobs listing to the new courier fields without touching other forms', () => {
     const oldJobs = { ...seed.joinForms[0], title: 'التقديم على وظيفة', submissionType: 'hr-job', fields: [{ key: 'cv_files', label: 'السيرة الذاتية', type: 'file' as const, required: true, options: [] }] };
@@ -79,7 +100,7 @@ describe('CMS compatibility', () => {
     expect(Object.keys(result.pages)).toEqual(['home']);
   });
   it('adds courier forms once to old content', () => {
-    const result = normalizeCms({ joinForms: [], accountantFormMigrated: true });
+    const result = normalizeCms({ joinForms: [], accountantFormMigrated: true, employmentFormRestored: true });
     expect(result.joinForms.map(form => form.slug)).toEqual(['courier-internal', 'courier-external']);
   });
   it('adds car labels to a saved internal form without overwriting edits or touching external', () => {

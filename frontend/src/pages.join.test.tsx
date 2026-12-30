@@ -38,22 +38,29 @@ describe('join us service inquiry', () => {
 });
 
 describe('public form locations', () => {
-  it('opens dashboard-only courier recruitment and redirects the old accountant URL', () => {
-    const join = renderRoute('/join-us');
-    expect(screen.getByRole('link', { name: /نموذج توظيف مناديب/ }).getAttribute('href')).toBe('/join-us/jobs');
-    expect(join.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
-    cleanup();
-    const home = renderRoute('/');
-    expect(screen.getByRole('link', { name: /نموذج توظيف مناديب/ }).getAttribute('href')).toBe('/join-us/jobs');
-    expect(home.container.querySelector('a[href="/join-us/join-accountant"]')).toBeNull();
-    cleanup();
-    const legacy = renderRoute('/join-us/join-accountant');
+  it('lists employment separately from courier recruitment on Join Us and the homepage', () => {
+    for (const route of ['/join-us', '/']) {
+      renderRoute(route);
+      expect(screen.getByRole('link', { name: /نموذج توظيف مناديب/ }).getAttribute('href')).toBe('/join-us/jobs');
+      expect(screen.getByRole('link', { name: /للتوظيف/ }).getAttribute('href')).toBe('/join-us/join-accountant');
+      cleanup();
+    }
+  });
+  it('opens the restored CV form at the original accountant URL', () => {
+    const { container } = renderRoute('/join-us/join-accountant');
+    expect(screen.getByRole('heading', { name: 'للتوظيف' })).toBeTruthy();
+    for (const label of ['الاسم', 'الجوال', 'البريد الإلكتروني', 'الخبرة', 'السيرة الذاتية']) {
+      expect((screen.getByLabelText(label, { exact: false }) as HTMLInputElement).required).toBe(true);
+    }
+    expect(container.querySelector('[name=identity_files]')).toBeNull();
+    expect(container.querySelector('[name=social_insurance_registered]')).toBeNull();
+  });
+  it('keeps the new courier form at its existing URL', () => {
+    const { container } = renderRoute('/join-us/jobs');
     expect(screen.getByRole('heading', { name: 'نموذج توظيف مناديب' })).toBeTruthy();
-    expect(legacy.container.querySelector('[name=identity_files]')).not.toBeNull();
-    expect(legacy.container.querySelector('[name=social_insurance_registered]')).not.toBeNull();
-    expect(legacy.container.querySelector('[name=cv_files]')).toBeNull();
-    expect(legacy.container.querySelector('[name=job_title]')).toBeNull();
-    expect(legacy.container.querySelector('[name=email]')).toBeNull();
+    expect(container.querySelector('[name=identity_files]')).not.toBeNull();
+    expect(container.querySelector('[name=social_insurance_registered]')).not.toBeNull();
+    expect(container.querySelector('[name=email]')).toBeNull();
   });
   it('sends light-service entry points and service cards to the logistics request form', () => {
     renderRoute('/');

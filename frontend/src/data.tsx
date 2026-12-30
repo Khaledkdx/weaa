@@ -1,4 +1,5 @@
 import { recruitmentForm, recruitmentPath } from './recruitment';
+import { employmentForm, employmentHomepageCard, employmentPath } from './employment';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { courierForms, seed } from './seed';
@@ -47,20 +48,24 @@ export function normalizeCms(raw: unknown): CmsContent {
       ? { ...item, serviceCategory: 'unlisted' } : item);
   }
   merged.joinForms = Array.isArray(value.joinForms) ? [...value.joinForms] : [...seed.joinForms];
-  // Replace the legacy accountant listing at read time, including already-saved CMS content.
-  // Keep historical requests intact; only public entry points change.
-  const hasRecruitment = merged.joinForms.some(form => form.slug === 'jobs');
+  // Restore the old CV form as its own entry without replacing courier recruitment.
+  const hadAccountant = merged.joinForms.some(form => form.slug === employmentForm.slug);
   merged.joinForms = merged.joinForms.flatMap(form => {
-    if (form.slug === 'join-accountant') return hasRecruitment ? [] : [{ ...recruitmentForm, imageUrl: form.imageUrl }];
+    if (form.slug === employmentForm.slug && !value.employmentFormRestored) return [{ ...employmentForm, imageUrl: form.imageUrl }];
     if (form.slug === 'jobs') return [{ ...recruitmentForm, enabled: form.enabled, imageUrl: form.imageUrl }];
     return [form];
   });
-  if (!value.accountantFormMigrated && !merged.joinForms.some(form => form.slug === 'jobs')) merged.joinForms.unshift(recruitmentForm);
-  merged.homepageSections = merged.homepageSections.map(section => ({ ...section, cards: section.cards.map(card => {
-    const legacy = ['form:join-accountant', '/join-us/join-accountant'].includes(card.target);
-    if (legacy || card.target === recruitmentPath || (section.id === 'join' && card.id === 'jobs')) return { ...card, title: recruitmentForm.title, destinationType: 'path', target: recruitmentPath };
-    return card;
-  }) }));
+  if ((!value.accountantFormMigrated || (!value.employmentFormRestored && hadAccountant)) && !merged.joinForms.some(form => form.slug === 'jobs')) merged.joinForms.unshift(recruitmentForm);
+  if (!value.employmentFormRestored && !hadAccountant) merged.joinForms.push(employmentForm);
+  merged.homepageSections = merged.homepageSections.map(section => {
+    const cards = section.cards.map(card => {
+      if ([employmentForm.id, employmentPath].includes(card.target)) return { ...card, title: employmentForm.title, destinationType: 'page', target: employmentPath };
+      if (card.target === recruitmentPath || (section.id === 'join' && card.id === 'jobs')) return { ...card, title: recruitmentForm.title, destinationType: 'path', target: recruitmentPath };
+      return card;
+    });
+    if (!value.employmentFormRestored && section.id === 'join' && !cards.some(card => card.target === employmentPath || card.id === employmentHomepageCard.id)) cards.push(employmentHomepageCard);
+    return { ...section, cards };
+  });
   if (!value.courierFormsMigrated) {
     for (const form of courierForms) if (!merged.joinForms.some(item => item.slug === form.slug)) merged.joinForms.push(form);
   }
@@ -93,6 +98,7 @@ export function normalizeCms(raw: unknown): CmsContent {
     });
   }
   merged.accountantFormMigrated = true;
+  merged.employmentFormRestored = true;
   merged.courierFormsMigrated = true;
   merged.courierCarFieldsMigrated = true;
   merged.courierInternalDetailsMigrated = true;
