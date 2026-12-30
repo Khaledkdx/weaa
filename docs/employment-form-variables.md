@@ -56,7 +56,7 @@
   "attachment_path": null,
   "status": "طلب جديد",
   "created_at": "2026-12-30T12:00:00+00:00",
-  "created_at_label": "١١ رجب ١٤٤٨ هـ",
+  "created_at_label": "٣٠/١٢/٢٠٢٦",
   "updated_at": "2026-12-30T12:00:00+00:00"
 }
 ```
