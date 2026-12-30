@@ -16,6 +16,7 @@ function mockDrive() {
   const uploads = [];
   const drive = {
     index: async () => {}, find: key => files.get(key),
+    adopt: name => [...files.values()].find(file => file.name === name && file.bytes),
     folder: async (key, name) => {
       if (!files.has(key)) files.set(key, { id: key, name, webViewLink: 'https://drive.google.com/folders/demo' });
       return files.get(key);
@@ -74,6 +75,22 @@ test('backfill, re-open real Excel, retry missing files and refresh one workbook
   assert.equal((await synchronize(source, drive)).workbooks.length, 11);
   assert.equal(uploads.length, 16);
   assert.equal(new Set(uploads.filter(file => file.name.endsWith('.xlsx')).map(file => file.name)).size, 11);
+});
+test('per-form workbooks made under another key are updated in place, not duplicated', async () => {
+  const scope = { id:'old', name:'النقل البري.xlsx', parents:['root'], ownedByMe:true, shared:false, trashed:false,
+    mimeType:'application/xlsx', webViewLink:'https://drive.google.com/file/d/old', appProperties:{ item:'other-key', original:'sum' } };
+  const client = await driveClient(env, async url => String(url).includes('oauth2')
+    ? Response.json({ access_token:'x', expires_in:3600 })
+    : Response.json({ files:[scope, { ...scope, id:'folder', appProperties:{ item:'folder' }, mimeType:'application/vnd.google-apps.folder' }] }));
+  await client.index();
+  assert.equal(client.adopt('النقل البري.xlsx', 'root').id, 'old');
+  assert.equal(client.adopt('النقل البري.xlsx', 'elsewhere'), undefined);
+  assert.equal(client.adopt('آخر.xlsx', 'root'), undefined);
+  const { drive, files } = mockDrive();
+  files.set('other-key', { ...scope, bytes:Buffer.from('old') });
+  const result = await synchronize({ rows: async () => [] }, drive);
+  assert.equal(result.workbooks.find(book => book.form === 'النقل البري').count, 0);
+  assert.equal(files.get('workbook:join_requests:road-transport').id, 'old');
 });
 test('an edited workbook is left alone while the other forms still update', async () => {
   const { drive, files } = mockDrive();

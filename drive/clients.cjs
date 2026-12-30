@@ -1,7 +1,7 @@
 const { digest } = require('./archive.cjs');
 const api = 'https://www.googleapis.com/drive/v3/files';
 const upload = 'https://www.googleapis.com/upload/drive/v3/files';
-const selection = 'id,parents,webViewLink,appProperties,shared,ownedByMe,trashed,mimeType,md5Checksum';
+const selection = 'id,name,parents,webViewLink,appProperties,shared,ownedByMe,trashed,mimeType,md5Checksum';
 const folderType = 'application/vnd.google-apps.folder';
 const { createHash, randomUUID } = require('node:crypto');
 const checksum = bytes => createHash('md5').update(bytes).digest('hex');
@@ -100,6 +100,13 @@ async function driveClient(env, fetcher = fetch) {
       } while (page);
     },
     find,
+    // A workbook this app already made under another key. Updating it moves it to the new key.
+    adopt(name, parent) {
+      const matches = [...entries.values()].filter(file => file.name === name && file.parents?.includes(parent) &&
+        file.mimeType !== folderType && file.appProperties.original);
+      if (matches.length > 1) throw new Error('duplicate');
+      return matches[0];
+    },
     async folder(key, name, parent) {
       const old = find(key, parent);
       if (old) return old;

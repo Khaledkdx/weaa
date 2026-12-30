@@ -99,7 +99,7 @@ async function synchronize(source, drive) {
     const name = known.has(group) ? form : clean(form).slice(0, 90) + ' - ' + clean(group.slice(group.indexOf(':') + 1)).slice(0, 60);
     const key = 'workbook:' + group;
     const fingerprint = digest(['workbook-v2', form, items]);
-    let book = drive.find(key, root.id);
+    let book = drive.find(key, root.id) || drive.adopt(name + '.xlsx', root.id);
     if (book?.appProperties?.snapshot !== fingerprint) {
       try {
         book = await drive.upload(key, name + '.xlsx', root.id,
