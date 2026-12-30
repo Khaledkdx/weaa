@@ -22,6 +22,14 @@ describe('CMS compatibility', () => {
     expect(both.joinForms.filter(form => form.slug === 'join-accountant')).toHaveLength(1);
     expect(raw.joinForms[0].title).toBe('إذا كنت محاسبًا');
   });
+  it('makes the saved employment CV optional once and keeps later dashboard edits', () => {
+    const withCv = (required: boolean) => seed.joinForms.map(form => form.slug !== 'join-accountant' ? form : { ...form, fields: form.fields.map(field => field.key === 'cv' ? { ...field, required } : field) });
+    const cv = (content: ReturnType<typeof normalizeCms>) => content.joinForms.find(form => form.slug === 'join-accountant')!.fields.find(field => field.key === 'cv')!.required;
+    const result = normalizeCms({ ...seed, employmentCvOptional: undefined, joinForms: withCv(true) });
+    expect(cv(result)).toBe(false);
+    expect(result.joinForms).toEqual(seed.joinForms);
+    expect(cv(normalizeCms({ ...seed, joinForms: withCv(true) }))).toBe(true);
+  });
   it('restores a missing employment form and home card once into the current saved CMS', () => {
     const raw = { ...seed, employmentFormRestored: undefined, joinForms: seed.joinForms.filter(form => form.slug !== 'join-accountant'), homepageSections: seed.homepageSections.map(section => ({ ...section, cards: section.cards.filter(card => card.target !== '/join-us/join-accountant') })) };
     const result = normalizeCms(raw);

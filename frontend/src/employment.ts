@@ -11,7 +11,7 @@ export const employmentForm: FormDefinition = {
     { key: 'phone', label: 'الجوال', type: 'phone', required: true, options: [] },
     { key: 'email', label: 'البريد الإلكتروني', type: 'email', required: true, options: [] },
     { key: 'experience', label: 'الخبرة', type: 'textarea', required: true, options: [] },
-    { key: 'cv', label: 'السيرة الذاتية', type: 'file', required: true, options: [] },
+    { key: 'cv', label: 'السيرة الذاتية', type: 'file', required: false, options: [] },
   ],
 };
 export const employmentHomepageCard: HomeCard = {
