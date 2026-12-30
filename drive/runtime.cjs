@@ -30,7 +30,7 @@ function createArchive(env = process.env, fetcher = fetch, sync = synchronize) {
       last = { ...result, completed: new Date().toISOString() };
     } catch (error) {
       const reason = error?.message || '';
-      failure = reason === 'workbook-conflict' ? 'تغيّر ملف Excel خارج المزامنة. راجع النسخة قبل المتابعة.'
+      failure = reason === 'workbook-conflict' ? 'تغيّر أحد ملفات Excel خارج المزامنة. راجع النسخة قبل المتابعة.'
         : reason === 'private-folder' ? 'تحقق من خصوصية مجلد الأرشيف وملفاته.'
         : reason.startsWith('authorization') ? 'تعذر تجديد تفويض Google.'
         : 'تعذّرت المزامنة. ستتم إعادة المحاولة تلقائيًا.';

@@ -9,6 +9,8 @@ const titles = new Map(Object.entries({
   'company-sale': 'بيع شركة مبدئي', 'company-sale-executive': 'بيع شركة تنفيذي',
   'road-transport': 'النقل البري', 'logistics-inquiry': 'الخدمات اللوجستية', 'contact-message': 'رسائل التواصل',
 }));
+const serviceForms = new Set(['logistics-inquiry', 'contact-message']);
+const knownForms = [...titles].map(([slug, form]) => [(serviceForms.has(slug) ? 'service_requests:' : 'join_requests:') + slug, form]);
 
 function prepare(table, row) {
   const join = table === 'join_requests';
@@ -84,13 +86,37 @@ async function synchronize(source, drive) {
   }
   await Promise.all(Array.from({length: source.parallel || 2}, worker));
   if (failure) throw failure;
-  const fingerprint = digest(['workbook-v1', rows]);
-  const current = drive.find('workbook', root.id);
-  const changed = current?.appProperties?.snapshot !== fingerprint;
-  const book = changed ? await drive.upload('workbook', 'طلبات وعاء.xlsx', root.id,
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    await require('./workbook.cjs').build(rows), current, fingerprint) : current;
-  return { count: rows.length, linked, missing, changed, workbook: book.webViewLink, folder: root.webViewLink };
+  // One workbook per form. Known forms get a file before their first request arrives.
+  const forms = new Map(knownForms.map(([group, form]) => [group, { form, rows: [] }]));
+  for (const row of rows) {
+    if (!forms.has(row.group)) forms.set(row.group, { form: row.form, rows: [] });
+    forms.get(row.group).rows.push(row);
+  }
+  const known = new Set(knownForms.map(([group]) => group)), workbooks = [];
+  let changed = false, conflict;
+  for (const [group, { form, rows: items }] of forms) {
+    // Future forms carry their slug so equal titles never produce equal file names.
+    const name = known.has(group) ? form : clean(form).slice(0, 90) + ' - ' + clean(group.slice(group.indexOf(':') + 1)).slice(0, 60);
+    const key = 'workbook:' + group;
+    const fingerprint = digest(['workbook-v2', form, items]);
+    let book = drive.find(key, root.id);
+    if (book?.appProperties?.snapshot !== fingerprint) {
+      try {
+        book = await drive.upload(key, name + '.xlsx', root.id,
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          await require('./workbook.cjs').build(form, items), book, fingerprint);
+      } catch (error) {
+        // An edited file must not stop the other forms from updating.
+        if (error.message !== 'workbook-conflict') throw error;
+        conflict = error;
+        continue;
+      }
+      changed = true;
+    }
+    workbooks.push({ form: name, count: items.length, url: book.webViewLink });
+  }
+  if (conflict) throw conflict;
+  return { count: rows.length, linked, missing, changed, workbooks, folder: root.webViewLink };
 }
 
 module.exports = { prepare, synchronize, digest };

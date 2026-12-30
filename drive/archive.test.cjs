@@ -30,7 +30,7 @@ function mockDrive() {
   };
   return { drive, files, uploads };
 }
-test('backfill, re-open real Excel, retry missing files and refresh the same workbook without duplicate uploads', async () => {
+test('backfill, re-open real Excel, retry missing files and refresh one workbook per form without duplicate uploads', async () => {
   const { drive, files, uploads } = mockDrive();
   const joins = [{ ...base, form_slug: 'join-accountant', form_title: 'للتوظيف',
     fields: { experience: 'تجربة', 'request_document:السيرة الذاتية': 'join-forms/' + id + '/cv.pdf' } },
@@ -41,10 +41,19 @@ test('backfill, re-open real Excel, retry missing files and refresh the same wor
     download: async path => path.endsWith('missing.pdf') ? null : Buffer.from('test') };
   const result = await synchronize(source, drive);
   assert.equal(result.missing, 1); assert.equal(result.linked, 2); assert.equal(result.count, 3);
-  const book = new ExcelJS.Workbook();
-  await book.xlsx.load(files.get('workbook').bytes);
-  assert.equal(book.worksheets.length, 3);
-  const sheet = book.getWorksheet('نموذج التوظيف');
+  const open = async group => {
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(files.get('workbook:' + group).bytes);
+    assert.equal(book.worksheets.length, 1);
+    return book.worksheets[0];
+  };
+  assert.equal(result.workbooks.length, 10);
+  assert.equal(new Set(result.workbooks.map(book => book.url)).size, 10);
+  assert.equal(files.get('workbook:join_requests:company-sale').name, 'بيع شركة مبدئي.xlsx');
+  const empty = await open('join_requests:road-transport');
+  assert.equal(empty.rowCount, 1); assert.equal(empty.getCell('B1').value, 'الاسم');
+  const sheet = await open('join_requests:join-accountant');
+  assert.equal(sheet.name, 'نموذج التوظيف'); assert.equal(sheet.rowCount, 2);
   assert.equal(sheet.getCell('B2').value, '=1+1');
   assert.equal(sheet.getCell('B2').formula, undefined);
   assert.equal(sheet.getCell('C2').value, '0500000000');
@@ -53,21 +62,28 @@ test('backfill, re-open real Excel, retry missing files and refresh the same wor
   assert.match(sheet.getCell('H2').hyperlink, /^https:\/\/drive.google.com/);
   assert(uploads.some(file => file.name.includes('السيرة الذاتية') && file.name.includes('2026-01-02')));
   assert.equal((await synchronize(source, drive)).changed, false);
-  assert.equal(uploads.length, 3);
+  assert.equal(uploads.length, 12);
   service.status = 'مؤكد';
   source.download = async () => Buffer.from('recovered');
   const next = await synchronize(source, drive);
-  assert.equal(next.workbook, result.workbook); assert.equal(next.missing, 0);
-  assert.equal(uploads.length, 5);
-  const refresh = new ExcelJS.Workbook();
-  await refresh.xlsx.load(files.get('workbook').bytes);
-  const future = refresh.getWorksheet('نموذج آخر');
+  assert.deepEqual(next.workbooks, result.workbooks); assert.equal(next.missing, 0);
+  assert.equal(uploads.length, 15);
+  const future = await open('service_requests:new-service');
   assert.equal(future.rowCount, 2); assert.equal(future.getCell('E2').value, 'مؤكد');
   joins.push({ ...base, id: '33333333', form_slug: 'another', form_title: 'نموذج آخر', fields: { 'متغير جديد': 'قيمة' } });
-  await synchronize(source, drive);
-  const more = new ExcelJS.Workbook();
-  await more.xlsx.load(files.get('workbook').bytes);
-  assert.equal(more.worksheets.length, 4);
+  assert.equal((await synchronize(source, drive)).workbooks.length, 11);
+  assert.equal(uploads.length, 16);
+  assert.equal(new Set(uploads.filter(file => file.name.endsWith('.xlsx')).map(file => file.name)).size, 11);
+});
+test('an edited workbook is left alone while the other forms still update', async () => {
+  const { drive, files } = mockDrive();
+  const save = drive.upload;
+  drive.upload = async (key, ...rest) => {
+    if (key === 'workbook:join_requests:join-accountant') throw new Error('workbook-conflict');
+    return save(key, ...rest);
+  };
+  await assert.rejects(synchronize({ rows: async () => [] }, drive), /workbook-conflict/);
+  assert.equal(files.size, 9); // root folder and eight workbooks
 });
 test('only bucket paths are read, never arbitrary links or traversal', async () => {
   const { drive } = mockDrive();
@@ -129,7 +145,7 @@ test('inventory skips removed objects and preserves links after source cleanup',
   const source = { rows: async table => table === 'join_requests' ? [row] : [],
     has: () => false, download: () => assert.fail('absent from storage') };
   assert.equal((await synchronize(source, drive)).missing, 1);
-  assert.equal(files.size, 2);
+  assert.equal(files.size, 10);
   source.has = p => p === path;
   source.download = async () => Buffer.from('sample');
   assert.equal((await synchronize(source, drive)).linked, 1);
@@ -151,7 +167,7 @@ test('scheduled worker checks the dedicated token, filters inventory and omits l
   const result = await handle(post(token), config, async source => {
     assert.equal(source.has('saved'), true);
     assert.equal(source.has('absent'), false);
-    return { count:2, linked:1, missing:1, changed:true, workbook:'private' };
+    return { count:2, linked:1, missing:1, changed:true, workbooks:['private'] };
   });
   assert.deepEqual(await result.json(), { count:2, linked:1, missing:1, changed:true });
 });
