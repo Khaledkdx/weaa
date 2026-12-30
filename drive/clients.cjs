@@ -3,7 +3,7 @@ const api = 'https://www.googleapis.com/drive/v3/files';
 const upload = 'https://www.googleapis.com/upload/drive/v3/files';
 const selection = 'id,parents,webViewLink,appProperties,shared,ownedByMe,trashed,mimeType,md5Checksum';
 const folderType = 'application/vnd.google-apps.folder';
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const checksum = bytes => createHash('md5').update(bytes).digest('hex');
 
 async function checked(fetcher, url, options, action) {
@@ -112,18 +112,36 @@ async function driveClient(env, fetcher = fetch) {
     async upload(key, name, parent, mimeType, bytes, current, snapshot) {
       const metadata = { name, mimeType, appProperties: properties(key) };
       if (snapshot) Object.assign(metadata.appProperties, { snapshot, original: checksum(bytes) });
-      const headers = { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mimeType, 'X-Upload-Content-Length': String(bytes.length) };
       if (current) {
-        const live = await request(api + '/' + current.id + '?fields=' + selection);
+        // Drive v3 may omit the HTTP ETag. v2 returns it in the file resource.
+        // Send the condition with the bytes and properties in one write.
+        const file = '/drive/v2/files/' + encodeURIComponent(current.id);
+        const fields = 'etag,labels(trashed),shared,ownedByMe,parents(id),md5Checksum,properties';
+        const live = await request('https://www.googleapis.com' + file + '?fields=' + fields);
         const latest = await live.json();
-        const tag = live.headers.get('etag');
-        if (!tag || latest.trashed || latest.shared || !latest.ownedByMe || !latest.parents?.includes(parent) ||
-            !latest.md5Checksum || latest.md5Checksum !== current.appProperties.original ||
-            latest.appProperties?.snapshot !== current.appProperties.snapshot) throw new Error('workbook-conflict');
-        headers['If-Match'] = tag;
-      } else metadata.parents = [parent];
-      const start = await request(upload + (current ? '/' + current.id : '') + '?uploadType=resumable&fields=' + selection, {
-        method: current ? 'PATCH' : 'POST', headers, body: JSON.stringify(metadata),
+        const tag = latest.etag || live.headers.get('etag');
+        const props = Object.fromEntries((latest.properties || []).filter(p => p.visibility === 'PRIVATE').map(p => [p.key, p.value]));
+        if (!tag || latest.labels?.trashed !== false || latest.shared !== false || !latest.ownedByMe ||
+            !latest.parents?.some(p => p.id === parent) || !latest.md5Checksum || latest.md5Checksum !== current.appProperties.original ||
+            props.snapshot !== current.appProperties.snapshot || props.item !== current.appProperties.item) throw new Error('workbook-conflict');
+        const properties = Object.entries(metadata.appProperties).map(([key,value]) => ({key,value,visibility:'PRIVATE'}));
+        const boundary = 'weaa-' + randomUUID();
+        const body = Buffer.concat([
+          Buffer.from('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({properties}) +
+            '\r\n--' + boundary + '\r\nContent-Type: ' + mimeType + '\r\n\r\n'),
+          bytes, Buffer.from('\r\n--' + boundary + '--\r\n'),
+        ]);
+        await request('https://www.googleapis.com/upload' + file + '?uploadType=multipart&fields=id,md5Checksum', {
+          method: 'PUT', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary, 'If-Match': tag }, body,
+        });
+        const result = await (await request(api + '/' + current.id + '?fields=' + selection)).json();
+        if (result.md5Checksum !== metadata.appProperties.original || result.appProperties?.snapshot !== snapshot) throw new Error('workbook-conflict');
+        return remember(result);
+      }
+      metadata.parents = [parent];
+      const headers = { 'Content-Type': 'application/json', 'X-Upload-Content-Type': mimeType, 'X-Upload-Content-Length': String(bytes.length) };
+      const start = await request(upload + '?uploadType=resumable&fields=' + selection, {
+        method: 'POST', headers, body: JSON.stringify(metadata),
       });
       const target = new URL(start.headers.get('location'));
       if (target.protocol !== 'https:' || !['www.googleapis.com', 'content.googleapis.com'].includes(target.hostname)) throw new Error('upload-host');
