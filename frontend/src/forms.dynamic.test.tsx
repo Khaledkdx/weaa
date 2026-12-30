@@ -31,7 +31,7 @@ describe('general join form completeness', () => {
     fireEvent.submit(container.querySelector('form')!);
     await waitFor(() => expect(createJoinRequest).toHaveBeenCalledOnce());
     expect(vi.mocked(createJoinRequest).mock.calls[0][0]).toMatchObject({
-      form_slug: 'join-accountant', form_title: 'للتوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد',
+      form_slug: 'join-accountant', form_title: 'نموذج التوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد',
     });
     expect(vi.mocked(createJoinRequest).mock.calls[0][1]).toEqual([
       expect.objectContaining({ key: 'cv', label: 'السيرة الذاتية', file: expect.any(File) }),

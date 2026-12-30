@@ -12,10 +12,10 @@ describe('CMS compatibility', () => {
     const result = normalizeCms(raw);
     expect(result.joinForms.map(form => form.slug)).toEqual(['jobs', 'join-accountant', 'courier-internal', 'courier-external']);
     expect(result.joinForms.slice(2)).toEqual(couriers);
-    expect(result.joinForms[1].title).toBe('للتوظيف');
+    expect(result.joinForms[1].title).toBe('نموذج التوظيف');
     expect(result.joinForms[1].fields.map(field => field.key)).toEqual(['name', 'phone', 'email', 'experience', 'cv']);
     expect(result.homepageSections[0].cards).toHaveLength(1);
-    expect(result.homepageSections[0].cards[0]).toMatchObject({ title: 'للتوظيف', target: '/join-us/join-accountant' });
+    expect(result.homepageSections[0].cards[0]).toMatchObject({ title: 'نموذج التوظيف', target: '/join-us/join-accountant' });
     expect(normalizeCms(result)).toEqual(result);
     const both = normalizeCms({ ...raw, joinForms: [seed.joinForms[0], legacy, ...couriers] });
     expect(both.joinForms.filter(form => form.slug === 'jobs')).toHaveLength(1);
@@ -30,6 +30,12 @@ describe('CMS compatibility', () => {
     expect(result.joinForms[0]).toEqual(seed.joinForms[0]);
     expect(normalizeCms(result)).toEqual(result);
   });
+  it('renames the saved default employment title without changing its fields or availability', () => {
+    const saved = { ...seed.joinForms[3], title: 'للتوظيف', enabled: false, fields: seed.joinForms[3].fields.slice(0, 3) };
+    const result = normalizeCms({ ...seed, joinForms: [saved] });
+    expect(result.joinForms).toEqual([{ ...saved, title: 'نموذج التوظيف' }]);
+    expect(normalizeCms(result)).toEqual(result);
+  });
   it('preserves later employment edits and removals after the one-time restoration', () => {
     const edited = { ...seed.joinForms[3], title: 'توظيف الفريق', enabled: false, fields: seed.joinForms[3].fields.slice(0, 3) };
     expect(normalizeCms({ ...seed, joinForms: [edited] }).joinForms).toEqual([edited]);
@@ -40,7 +46,7 @@ describe('CMS compatibility', () => {
   it('updates a saved employee jobs listing to the new courier fields without touching other forms', () => {
     const oldJobs = { ...seed.joinForms[0], title: 'التقديم على وظيفة', submissionType: 'hr-job', fields: [{ key: 'cv_files', label: 'السيرة الذاتية', type: 'file' as const, required: true, options: [] }] };
     const result = normalizeCms({ ...seed, joinForms: [oldJobs, ...seed.joinForms.slice(1)] });
-    expect(result.joinForms[0].title).toBe('نموذج توظيف مناديب');
+    expect(result.joinForms[0].title).toBe('توظيف المناديب السعوديين');
     expect(result.joinForms[0].submissionType).toBe('dashboard-courier');
     expect(result.joinForms[0].fields.some(field => field.key === 'social_insurance_registered')).toBe(true);
     expect(result.joinForms[0].fields.some(field => field.key === 'cv_files')).toBe(false);

@@ -18,7 +18,7 @@ describe('courier recruitment dashboard delivery', () => {
     const receipt = await createCourierDashboardSubmission()(draft());
     expect(send).not.toHaveBeenCalled();
     const [request, documents] = vi.mocked(createJoinRequest).mock.calls[0];
-    expect(request).toMatchObject({ form_slug: 'courier-recruitment', form_title: 'نموذج توظيف مناديب', name: 'متقدم وهمي', phone: '+966500000000', email: '', status: 'طلب جديد', fields: {
+    expect(request).toMatchObject({ form_slug: 'courier-recruitment', form_title: 'توظيف المناديب السعوديين', name: 'متقدم وهمي', phone: '+966500000000', email: '', status: 'طلب جديد', fields: {
       'رقم الهوية': '2000000000', 'المدينة الحالية': 'الرياض', 'هل تمتلك سيارة؟': 'لا', 'المهنة': 'مندوب', 'الحالة الاجتماعية': 'أعزب', 'هل مسجل بالتأمينات؟': 'نعم', 'نوع الرخصة': 'نقل خفيف', 'إمكانية التنقل بين المدن': 'جدة، الرياض',
     } });
     expect(documents).toEqual([
