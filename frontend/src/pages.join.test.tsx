@@ -50,7 +50,7 @@ describe('public form locations', () => {
     const { container } = renderRoute('/join-us/join-accountant');
     expect(screen.getByRole('heading', { name: 'نموذج التوظيف' })).toBeTruthy();
     for (const label of ['الاسم', 'الجوال', 'البريد الإلكتروني', 'الخبرة', 'السيرة الذاتية']) {
-      expect((screen.getByLabelText(label, { exact: false }) as HTMLInputElement).required).toBe(true);
+      expect((screen.getByLabelText(label, { exact: false }) as HTMLInputElement).required).toBe(label !== 'السيرة الذاتية');
     }
     expect(container.querySelector('[name=identity_files]')).toBeNull();
     expect(container.querySelector('[name=social_insurance_registered]')).toBeNull();
