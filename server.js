@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { handleAssistant } = require('./assistant-server.cjs');
 
+const archive = require('./drive/runtime.cjs').createArchive();
 const port = Number(process.env.PORT || 3000);
 const reactDir = process.env.WEAA_PREVIEW === '1' ? path.join(__dirname, 'frontend', 'dist') : path.join(__dirname, 'site');
 const buildDir = path.join(__dirname, 'build', 'web');
@@ -139,6 +140,10 @@ const server = http.createServer((request, response) => {
     return;
   }
   const route = new URL(request.url || '/', 'http://localhost').pathname.replace(/^\/weaa(?=\/)/, '').replace(/\/+$/, '');
+  if (route === '/api/admin/drive-sync') {
+    void archive.handle(request, response, json);
+    return;
+  }
   if (route === '/join-us/company-sale-executive') {
     response.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
@@ -163,6 +168,7 @@ const server = http.createServer((request, response) => {
 
 if (require.main === module) {
   server.listen(port, () => {
+    archive.start();
     console.log(`WEAA static server running on port ${port}`);
     console.log(`Serving files from ${rootDir}`);
   });
