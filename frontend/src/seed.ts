@@ -1,4 +1,5 @@
 import { recruitmentForm, recruitmentPath } from './recruitment';
+import { employmentForm, employmentHomepageCard } from './employment';
 import type { CmsContent, CmsItem, FormDefinition, HomeCard, HomeSection } from './types';
 
 const item = (titleAr: string, description: string, slug: string, serviceCategory = 'light'): CmsItem => ({
@@ -54,6 +55,7 @@ export const seed: CmsContent = {
   joinForms: [
     recruitmentForm,
     ...courierForms,
+    employmentForm,
   ],
   companyListings: [], socialTestimonials: [],
   homepageSections: [
@@ -63,8 +65,8 @@ export const seed: CmsContent = {
     section('operations', 'خدمات التشغيل والعقود', 'cards', [{ ...card('vehicles', 'السيارات', ''), destinationType: 'contact' }, card('couriers', 'المناديب', '/join-us'), card('contracts', 'العقود', '/services/contracts'), { ...card('licenses', 'الترخيص', ''), destinationType: 'contact' }], 'خيارات واضحة لتجهيز أعمالك وتشغيلها.'),
     section('transport', 'النقل البري', 'cards', ['النقل الخفيف', 'الدينات', 'الحافلات', 'الدراجات', 'السيارات السيدان'].map((title, index) => ({ ...card(`transport-${index + 1}`, title, ''), destinationType: 'contact' })), 'اختر نوع النقل، وأخبرنا بما تحتاجه.'),
     section('market', 'عالم التقبيل', 'market', [{ ...card('sell', 'أريد بيع شركة', ''), destinationType: 'contact' }, { ...card('buy', 'أريد شراء شركة', ''), destinationType: 'contact' }, card('market-all', 'استكشف الفرص', '/company-market')], 'فرص بيع وشراء الشركات، وخطوتك التالية نحو الاستثمار.'),
-    section('join', 'انضم إلينا', 'cards', [{ ...card('inside', 'مناديب داخل المملكة', 'form:courier-internal'), destinationType: 'form' }, { ...card('outside', 'مناديب خارج المملكة', 'form:courier-external'), destinationType: 'form' }, card('jobs', recruitmentForm.title, recruitmentPath)], 'اختر المسار الأقرب إليك وسجل بياناتك.'),
+    section('join', 'انضم إلينا', 'cards', [{ ...card('inside', 'مناديب داخل المملكة', 'form:courier-internal'), destinationType: 'form' }, { ...card('outside', 'مناديب خارج المملكة', 'form:courier-external'), destinationType: 'form' }, card('jobs', recruitmentForm.title, recruitmentPath), employmentHomepageCard], 'اختر المسار الأقرب إليك وسجل بياناتك.'),
     section('contact', 'لنبقَ على تواصل', 'contact'),
   ],
-  accountantFormMigrated: true, courierFormsMigrated: true, courierCarFieldsMigrated: true, courierInternalDetailsMigrated: true, courierExternalProfessionMigrated: true, heavyTransportCardRemoved: true, lightServicesUnlisted: true,
+  accountantFormMigrated: true, employmentFormRestored: true, courierFormsMigrated: true, courierCarFieldsMigrated: true, courierInternalDetailsMigrated: true, courierExternalProfessionMigrated: true, heavyTransportCardRemoved: true, lightServicesUnlisted: true,
 };

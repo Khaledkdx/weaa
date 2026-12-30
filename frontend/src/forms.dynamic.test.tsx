@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { employmentForm } from './employment';
 import { DynamicForm } from './forms';
 import { createJoinRequest } from './data';
 import type { FormDefinition } from './types';
@@ -18,6 +19,25 @@ function pdf(name: string) {
   return file;
 }
 describe('general join form completeness', () => {
+  it('saves the restored employment fields and CV using the existing dashboard submission', async () => {
+    const { container } = render(<DynamicForm form={employmentForm} />);
+    for (const [label, value] of [['الاسم', 'متقدم تجريبي'], ['الجوال', '٠٥٠٠٠٠٠٠٠٠'], ['البريد الإلكتروني', 'applicant@example.com'], ['الخبرة', 'خبرة تجريبية']]) {
+      fireEvent.change(screen.getByLabelText(label, { exact: false }), { target: { value } });
+    }
+    fireEvent.submit(container.querySelector('form')!);
+    await screen.findByRole('alert');
+    expect(createJoinRequest).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('السيرة الذاتية'), { target: { files: [pdf('demo-cv.pdf')] } });
+    fireEvent.submit(container.querySelector('form')!);
+    await waitFor(() => expect(createJoinRequest).toHaveBeenCalledOnce());
+    expect(vi.mocked(createJoinRequest).mock.calls[0][0]).toMatchObject({
+      form_slug: 'join-accountant', form_title: 'للتوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد',
+    });
+    expect(vi.mocked(createJoinRequest).mock.calls[0][1]).toEqual([
+      expect.objectContaining({ key: 'cv', label: 'السيرة الذاتية', file: expect.any(File) }),
+    ]);
+    expect((await screen.findByRole('status')).textContent).toContain('بنجاح');
+  });
   it('requires every mandatory attachment and sends all of them with the remaining fields', async () => {
     const { container } = render(<DynamicForm form={form} />);
     fireEvent.change(screen.getByLabelText('الاسم', { exact: false }), { target: { value: 'عميل اختبار' } });

@@ -43,6 +43,17 @@ afterEach(() => { cleanup(); store.joins.length = 0; store.services.length = 0; 
 const request = (slug: string, title: string, fields: Record<string, string>) => ({ form_slug: slug, form_title: title, name: `عميل ${title}`, phone: '+966512345678', email: 'test@example.com', fields, status: 'طلب جديد' });
 
 describe('form submissions in the dashboard', () => {
+  it('shows restored employment applications and private CVs in join requests', async () => {
+    await createJoinRequest({ form_slug: 'join-accountant', form_title: 'للتوظيف', name: 'متقدم تجريبي', phone: '0500000000', email: 'applicant@example.com', fields: { experience: 'خبرة تجريبية' }, status: 'طلب جديد' }, [{ key: 'cv', label: 'السيرة الذاتية', file: new File(['%PDF-'], 'demo-cv.pdf') }]);
+    render(<MemoryRouter><Admin /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'طلبات الانضمام' }));
+    await screen.findByText('متقدم تجريبي');
+    for (const value of ['للتوظيف', 'applicant@example.com', 'خبرة تجريبية']) expect(screen.getByText(value)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'عرض المستند' }));
+    expect((await screen.findByRole('link', { name: 'فتح المستند' })).getAttribute('href')).toMatch(/^https:\/\/files\.example\.com\//);
+    fireEvent.click(screen.getByRole('button', { name: 'طلبات المناديب' }));
+    await screen.findByText(/لا توجد طلبات المناديب/);
+  });
   it('shows the new courier application with all fields and private documents in courier requests', async () => {
     await createCourierDashboardSubmission()({
       values: { name: 'متقدم اختبار وهمي', phone: '+966500000000', identity_number: '2000000000', city: 'الرياض', owns_car: '0', profession: 'مندوب توصيل', marital_status: 'married', social_insurance_registered: '1', license_type: 'light' },

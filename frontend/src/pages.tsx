@@ -325,7 +325,7 @@ function Join() {
       {forms.map((form, i) => {
         const fallback = form.slug === 'courier-internal' ? 'join-local'
           : form.slug === 'courier-external' ? 'join-global'
-          : form.slug === 'jobs' ? 'join-career'
+          : ['jobs', 'join-accountant'].includes(form.slug) ? 'join-career'
           : i === 0 ? 'join-operations'
           : i === 1 ? 'join-investor' : undefined;
         return <ContentCard key={form.id || form.slug} title={form.title} description={form.audience} to={`/join-us/${form.slug}`} index={i} media={imageFor(form.imageUrl, fallback)} fallbackMedia={fallback ? interiorImage(fallback) : undefined} actionLabel="سجّل الآن" />;
@@ -343,7 +343,7 @@ function PaymentSuccess() { return <Shell><main className="site-container page-b
 function NotFound() { return <Shell><main className="site-container page-body narrow-page interior-page interior-status"><Icon icon="solar:map-point-wave-linear" /><InteriorIntro eyebrow="الصفحة غير متاحة" title="لم نجد هذا الرابط" body="قد يكون المحتوى قد تغير أو أُزيل. يمكنك العودة للرئيسية ومتابعة التصفح." /><Action to="/">العودة للرئيسية</Action></main></Shell>; }
 
 export function App() { return <Routes>
-  <Route path={recruitmentPath} element={<RecruitmentPage />} /><Route path="/join-us/join-accountant" element={<Navigate to={recruitmentPath} replace />} />
+  <Route path={recruitmentPath} element={<RecruitmentPage />} />
   <Route path={roadTransportPath} element={<RoadTransportPage />} />
   <Route path={salePath} element={<CompanySalePage key="preliminary" />} /><Route path={executiveSalePath} element={<CompanySalePage key="executive" executive />} />
   <Route path="/" element={<Home />} /><Route path="/services" element={<ServicesHub />} /><Route path="/services/light" element={<ServiceListing category="light" />} /><Route path="/services/contracts" element={<ServiceListing category="contracts" />} /><Route path="/services/:slug" element={<ServiceDetail />} /><Route path="/frameworks" element={<Navigate to="/services" replace />} />

@@ -31,7 +31,7 @@ export type CmsContent = {
   defaultServiceForm: FormDefinition; serviceFormOverrides: Record<string, FormDefinition>;
   joinForms: FormDefinition[]; companyListings: CompanyListing[];
   socialTestimonials: SocialTestimonial[]; homepageSections: HomeSection[];
-  accountantFormMigrated?: boolean; courierFormsMigrated?: boolean; courierCarFieldsMigrated?: boolean; courierInternalDetailsMigrated?: boolean; courierExternalProfessionMigrated?: boolean; heavyTransportCardRemoved?: boolean; lightServicesUnlisted?: boolean;
+  accountantFormMigrated?: boolean; employmentFormRestored?: boolean; courierFormsMigrated?: boolean; courierCarFieldsMigrated?: boolean; courierInternalDetailsMigrated?: boolean; courierExternalProfessionMigrated?: boolean; heavyTransportCardRemoved?: boolean; lightServicesUnlisted?: boolean;
   [key: string]: unknown;
 };
 export type ServiceRequest = {
