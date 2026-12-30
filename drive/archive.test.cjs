@@ -91,12 +91,18 @@ test('drive update checks revision, refuses edits, and uses the existing workboo
     appProperties: { item:'test', original:'sum', snapshot:'old' } };
   const drive = await driveClient(env, async (url, init) => {
     if (String(url).includes('oauth2')) return Response.json({ access_token:'x', expires_in:3600 });
-    if (init.method === 'PATCH') {
-      assert.match(String(url), /files\/abc\?/); assert.equal(init.headers['If-Match'], '"version"');
-      return new Response(null, { headers: { location:'https://www.googleapis.com/upload/drive/v3/files/abc' } });
+    if (init.method === 'PUT') {
+      assert.match(String(url), /upload\/drive\/v2\/files\/abc\?uploadType=multipart/);
+      assert.equal(init.headers['If-Match'], '"version"');
+      assert.match(init.body.toString(), /\r\n\r\ntest\r\n--weaa-/);
+      writes++;
+      return Response.json({id:'abc'});
     }
-    if (init.method === 'PUT') { writes++; return Response.json(item); }
-    return Response.json({ ...item, md5Checksum:modified ? 'edited' : 'sum' }, { headers:{ etag:'"version"' } });
+    if (String(url).includes('/v2/')) return Response.json({
+      ...item, labels:{trashed:false}, parents:[{id:'folder'}], etag:'"version"', md5Checksum:modified ? 'edited' : 'sum',
+      properties: Object.entries(item.appProperties).map(([key,value]) => ({ key, value, visibility:'PRIVATE' })),
+    });
+    return Response.json({...item,md5Checksum:'098f6bcd4621d373cade4e832627b4f6',appProperties:{...item.appProperties,snapshot:'new'}});
   });
   const write = () => drive.upload('workbook','test.xlsx','folder','application/octet-stream',Buffer.from('test'),item,'new');
   await write(); modified = true;
